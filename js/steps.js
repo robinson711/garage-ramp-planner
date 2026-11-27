@@ -83,15 +83,15 @@ export function rampSteps(plan, deckLabel) {
     words: ['Grip strip across the ramp every foot.', 'Rubber threshold ramp at the bottom.', 'Light over the ramp.'],
     hardware: [{ key: 'grip', qty: 'see list' }, { key: 'toeRamp', qty: 1 }, { key: 'light', qty: 1 }],
     tools: ['tape'], safety: ['slip'],
-    check: 'Wet the surface with a damp mop: shoes and wheels do not slip. The bottom has no lip over 1/4 in.' }));
+    check: 'Wet the surface with a damp mop: shoes, cane tips and walker feet do not slip. The bottom has no lip over 1/4 in.' }));
   S.push(step({ id: 'inspect', title: 'Final check', picture: { kind: 'inspect' },
-    words: ['Go down the list on the right.', 'Have a pro look before the first wheelchair trip.'],
+    words: ['Go down the list on the right.', 'Have a pro look before anyone uses it.'],
     tools: ['tape', 'level'], safety: ['read'],
     check: 'Every line on the final-check list passes.',
     list: [
       `Slope: every run 1:${plan.access.slope} or gentler (measure 1 in drop per ${plan.access.slope} in).`,
-      'Clear width between handrails at least 36 in everywhere.',
-      'Landings are level and at least 60 x 60 in clear.',
+      `Clear width between handrails at least ${plan.v.clearWidth} in everywhere.`,
+      `Landings are level and at least ${plan.v.landingLength} x ${plan.v.landingLength} in clear; ${plan.v.doorLanding} in of level space in front of the door.`,
       'Lip at the house door threshold 1/2 in or less.',
       'Handrails 34–38 in high, both sides, continuous, 12 in extensions.',
       'Curbs on every open edge.',

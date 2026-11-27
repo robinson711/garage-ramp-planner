@@ -1,6 +1,6 @@
 // The website: an 8-screen guided flow. All numbers come from data/project.json and data/prices.json,
 // through computePlan() in plan.js. Progress is saved in this browser only.
-import { computePlan, compareAll, defaultState, valuesFor, unconfirmed, bestCarSpot, DEFAULT_CAR, RAMP_SHAPES, accessFor } from './plan.js';
+import { computePlan, compareAll, defaultState, valuesFor, unconfirmed, bestCarSpot, DEFAULT_CAR, RAMP_SHAPES, SLOPES, slopeLabel, accessFor } from './plan.js';
 import { rampProblems } from './ramp.js';
 import { topView, measurePicture, profile, boardSvg, stepPicture } from './draw.js';
 import { rampSteps, liftSteps, alumSteps, TOOLS } from './steps.js';
@@ -49,9 +49,18 @@ function save() {
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (s && typeof s === 'object') return { ...defaultState(), ...s, doors: { ...defaultState().doors, ...(s.doors || {}) } };
+    if (s && typeof s === 'object') return migrate(s);
   } catch (e) { /* ignore */ }
   return defaultState();
+}
+/** Saved progress from before the walking-user redesign: keep measurements and checks, reset the design choices. */
+function migrate(s) {
+  const d = defaultState();
+  const old = s.rules !== d.rules;
+  const keep = old ? (({ option, liftVariant, slope, rampShape, rampSpec, car, carRotate, ...rest }) => rest)(s) : s;
+  const doors = {};
+  for (const k of Object.keys(d.doors)) doors[k] = { ...d.doors[k], ...((s.doors || {})[k] || {}), wheelchair: false };
+  return { ...d, ...keep, rules: d.rules, doors };
 }
 function set(patch, rerender = true) {
   state = { ...state, ...patch };
@@ -113,7 +122,7 @@ function nextButton(id) {
 function screenStart() {
   return `<section class="start">
     <h1>Garage to house, without steps</h1>
-    <p class="lead">This site plans a safe, step-free way from the garage into the house for two people who may one day use a walker or a wheelchair.</p>
+    <p class="lead">This site plans a safe, step-free way from the garage into the house for two people who walk, maybe one day with a cane or a walker. If a wheelchair is ever needed, the plan is to add a platform lift then.</p>
     <p class="lead">It checks every choice against the room, the parked Palisade and the ramp rules, and it says in plain words when something does not fit.</p>
     <p class="lead">Go through the steps at the top in order: measure, check the garage, compare the choices, then shop, cut and build.</p>
     <p><a class="btn primary big" href="#measure">Start: confirm the measurements →</a></p>
@@ -202,7 +211,7 @@ function garageLive(p) {
   const svg = topView(p, { interactive: true, bad: badSet(p), scanLines: lines });
   const status = `<div class="status ${ok ? 'good' : 'bad'}" role="status" aria-live="polite">
     <h2>${ok ? '✓ Everything fits' : `✗ ${p.problems.length} problem${p.problems.length > 1 ? 's' : ''}`}</h2>
-    ${ok ? '<p>The car parks, every door opens with its clear space, the garage door closes, the wheelchair can reach the house, and the water heater, panel and side door stay clear.</p>' : `<ul>${p.problems.map((x) => `<li>${esc(x.msg)}</li>`).join('')}</ul>`}
+    ${ok ? '<p>The car parks, every door opens with its clear space, the garage door closes, there is a walking path to the ramp, and the water heater, panel and side door stay clear.</p>' : `<ul>${p.problems.map((x) => `<li>${esc(x.msg)}</li>`).join('')}</ul>`}
     ${p.warnings.map((w) => `<p class="warnline">⚠ ${esc(w.msg)}</p>`).join('')}
   </div>`;
   return { svg, status };
@@ -215,21 +224,19 @@ function screenGarage() {
   const c = state.car || DEFAULT_CAR[state.option === 'lift' ? 'lift' : 'ramp'];
   const radio = (val, label, note) => `<label class="choice ${ok === val ? 'on' : ''}"><input type="radio" name="opt" value="${val}" ${ok === val ? 'checked' : ''} data-opt="${val}"> <span><strong>${esc(label)}</strong><br><small>${esc(note)}</small></span></label>`;
   const doors = Object.keys(state.doors).map((k) => `<tr><td>${esc(doorLabel(k))}</td>
-    <td><label class="check"><input type="checkbox" data-door-used="${k}" ${state.doors[k].used ? 'checked' : ''}> Opens</label></td>
-    <td><label class="check"><input type="radio" name="wc" data-door-wc="${k}" ${state.doors[k].wheelchair ? 'checked' : ''}> Wheelchair here</label></td></tr>`).join('');
+    <td><label class="check"><input type="checkbox" data-door-used="${k}" ${state.doors[k].used ? 'checked' : ''}> Opens</label></td></tr>`).join('');
   return `<h1>Garage</h1>
     <p class="lead">Drawn to scale from above. Drag the car, or use the arrow buttons. Red means something does not fit, and the box says what.</p>
     <fieldset class="choices"><legend>What gets them from the garage into the house?</legend>
-      ${radio('lift:side', OPTION_NAMES['lift:side'], 'A small lift by the door. Roll on from the garage-door end, roll off sideways into the house.')}
-      ${radio('lift:straight', OPTION_NAMES['lift:straight'], 'Roll on from the garage side, roll off straight ahead.')}
-      ${radio('ramp', OPTION_NAMES.ramp, 'Built from treated lumber, with wood or Trex deck boards.')}
-      ${radio('alum', OPTION_NAMES.alum, 'Bolt-together aluminum kit, same footprint as the U-shaped ramp.')}
+      ${radio('ramp', OPTION_NAMES.ramp, 'Built from treated lumber, with wood or Trex deck boards. For people who walk, with a cane or walker.')}
+      ${radio('alum', OPTION_NAMES.alum, 'Bolt-together aluminum kit, same footprint as the wood ramp.')}
+      ${radio('lift:side', OPTION_NAMES['lift:side'], 'For later, if a wheelchair is ever needed. A small lift by the door: roll on from the garage-door end, roll off sideways into the house.')}
+      ${radio('lift:straight', OPTION_NAMES['lift:straight'], 'For later, if a wheelchair is ever needed. Roll on from the garage side, roll off straight ahead.')}
     </fieldset>
     ${state.option !== 'lift' ? `<fieldset class="choices small"><legend>Ramp details</legend>
       <label>Shape <select data-set="rampShape">${Object.entries(RAMP_SHAPES).map(([k, s]) => `<option value="${k}" ${state.rampShape === k ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-      <label>Slope <select data-set="slope"><option value="12" ${state.slope === 12 ? 'selected' : ''}>1:12 (ADA, about 23 ft 6 in of slope)</option><option value="10" ${state.slope === 10 ? 'selected' : ''}>1:10 — NOT ADA, steeper, harder to push</option></select></label>
+      <label>Slope <select data-set="slope">${SLOPES.map((n) => `<option value="${n}" ${state.slope === n ? 'selected' : ''}>${esc(slopeLabel(n, valuesFor(project, state)))}</option>`).join('')}</select></label>
       ${state.option === 'ramp' ? `<label>Deck boards <select data-set="deck"><option value="wood" ${state.deck === 'wood' ? 'selected' : ''}>Treated wood</option><option value="trex" ${state.deck === 'trex' ? 'selected' : ''}>Trex composite</option></select></label>` : ''}
-      ${state.slope === 10 ? '<p class="warnline">⚠ 1:10 is steeper than the ADA 1:12. ADA allows 1:10 only for rises of 6 in or less. This rise is 23-1/2 in.</p>' : ''}
     </fieldset>` : ''}
     <div class="garage">
       <div class="planwrap">
@@ -255,7 +262,7 @@ function screenGarage() {
           <p id="findmsg" aria-live="polite"></p>
         </fieldset>
         <fieldset><legend>Car doors</legend><table class="tbl doors">${doors}</table>
-          <p class="hint">Each open door needs ${esc(fmtIn(valuesFor(project, state).clearOtherDoor))} clear beside it; the wheelchair door needs ${esc(fmtIn(valuesFor(project, state).clearWheelchairDoor))}. The liftgate does not need to open inside.</p></fieldset>
+          <p class="hint">Each open door needs ${esc(fmtIn(valuesFor(project, state).clearOtherDoor))} clear beside it, and there must be a ${esc(fmtIn(valuesFor(project, state).walkPath))} walking path from the doors to the ramp. The liftgate does not need to open inside.</p></fieldset>
         <button class="btn danger" data-reset="garage">Reset the garage</button>
       </div>
     </div>
@@ -265,7 +272,7 @@ function screenGarage() {
 
 function legend() {
   const sw = (c, t, dash) => `<li><svg width="28" height="18" aria-hidden="true"><rect x="1" y="1" width="26" height="16" fill="var(${c})" stroke="var(--ink)" ${dash ? 'stroke-dasharray="4 3"' : ''}/></svg> ${esc(t)}</li>`;
-  return `<ul class="legend">${sw('--landing', 'Landing (level)')}${sw('--run', 'Ramp run (slope)')}${sw('--lift', 'Platform lift')}${sw('--floorland', 'Clear floor at the bottom', true)}${sw('--wc', 'Wheelchair door space', true)}${sw('--doorzone', 'Car door space', true)}${sw('--zone', 'Keep clear (heater, panel, paths)')}${scan ? '<li><svg width="28" height="18" aria-hidden="true"><line x1="0" y1="9" x2="28" y2="9" stroke="var(--scan)" stroke-width="3"/></svg> LiDAR scan (not confirmed)</li>' : ''}</ul>`;
+  return `<ul class="legend">${sw('--landing', 'Landing (level)')}${sw('--run', 'Ramp run (slope)')}${sw('--lift', 'Platform lift')}${sw('--floorland', 'Clear floor at the bottom', true)}${sw('--doorzone', 'Car door space', true)}${sw('--zone', 'Keep clear (heater, panel, paths)')}${scan ? '<li><svg width="28" height="18" aria-hidden="true"><line x1="0" y1="9" x2="28" y2="9" stroke="var(--scan)" stroke-width="3"/></svg> LiDAR scan (not confirmed)</li>' : ''}</ul>`;
 }
 
 function updateGarageLive() {
@@ -293,31 +300,33 @@ function screenCompare() {
   }
   const v = valuesFor(project, state);
   const rows = [...compareCache.rows].sort((a, b) => a.money.total - b.money.total);
-  const fits = rows.filter((r) => r.fits && !(r.slope === 10 && r.option !== 'lift'));
+  // Gentlest slope that fits with the car inside, then the lowest cost. The lift is for later, if a wheelchair is needed.
+  const fits = rows.filter((r) => r.fits && r.option !== 'lift').sort((a, b) => (b.slope - a.slope) || (a.money.total - b.money.total));
   const best = fits[0];
   const rampFits = rows.some((r) => r.option !== 'lift' && r.fits);
   const roomOnly = (r) => {
     if (r.option === 'lift') return null;
-    const st = { ...state, option: r.option, slope: r.slope, rampShape: 'u', rampSpec: null };
+    const st = { ...state, option: r.option, slope: r.slope, rampShape: r.rampShape, rampSpec: null };
     return rampProblems(v, accessFor(v, st)).filter((x) => x.severity !== 'warn').length === 0;
   };
   const rec = best
     ? `<div class="banner good"><h2>Recommended: ${esc(best.name)}</h2>
-        <p>It is the lowest-cost choice that is safe and fits with the Palisade parked inside, <strong>if the tape confirms the sizes below</strong>. Parts total <strong>${esc(money(best.money.total))}</strong> with ${v.contingency}% contingency and ${v.taxRate}% tax.${best.option === 'lift' ? ' Not included: freight and the upper gate (prices not known), the electrician, permit fees. Labor is never included.' : ''}</p>
+        <p>It is the gentlest ramp that fits with the Palisade parked inside, and the lowest-cost way to build it, <strong>if the tape confirms the sizes below</strong>. The car has to park in one spot, within about 2 in, so mark it on the floor.${best.slope < 12 ? ` It is 1:${best.slope}, a little steeper than the 1:12 target.` : ''} Parts total <strong>${esc(money(best.money.total))}</strong> with ${v.contingency}% contingency and ${v.taxRate}% tax.${' Labor is not included.'}</p>
         ${(best.warnings || []).length ? `<ul>${best.warnings.map((w) => `<li class="warnline">⚠ ${esc(w.msg)}</li>`).join('')}</ul>` : ''}
-        <p><button class="btn primary" data-choose='${esc(JSON.stringify({ option: best.option, liftVariant: best.liftVariant || state.liftVariant, slope: best.slope || 12, deck: best.deck || state.deck }))}'>Use this choice</button></p></div>`
-    : `<div class="banner bad"><h2>Nothing fits yet</h2><p>No choice is safe and fits with the car parked inside. Look at the problems below.</p></div>`;
-  const plain = !rampFits ? `<p class="banner warn"><strong>No ramp fits at 1:10 or gentler with the Palisade parked inside.</strong> The U-shaped 1:12 ramp fits the empty garage, but then the car has to park outside.</p>` : '';
+        <p><button class="btn primary" data-choose='${esc(JSON.stringify({ option: best.option, liftVariant: best.liftVariant || state.liftVariant, slope: best.slope || 12, deck: best.deck || state.deck, rampShape: best.rampShape || state.rampShape }))}'>Use this choice</button></p></div>`
+    : `<div class="banner bad"><h2>No ramp fits yet</h2><p>No ramp is safe and fits with the car parked inside. Look at the problems below.</p></div>`;
+  const u12 = rows.find((r) => r.option === 'ramp' && r.slope === 12);
+  const plain = `<p class="banner warn"><strong>${!rampFits ? 'No ramp fits with the Palisade parked inside.' : u12 && !u12.fits ? 'A 1:12 ramp does not fit with the Palisade parked inside.' : ''}</strong> A ramp built for walking (30 in between the rails, 36 in landings) needs about ${esc(fmtFtIn(Math.round(v.rise * 12)))} of slope at 1:12. The garage is too short for that plus the car. The 1:12 U-shaped ramp fits only if the car parks outside. If a wheelchair is ever needed, the platform lift is the plan: it is listed below for later.</p>`;
   return `<h1>Compare</h1>
     <p class="lead">Every choice, cheapest first, each checked against the room and the parked car at its best spot. Prices are parts only. Labor is not included.</p>
     ${rec}${plain}
     <div class="tablewrap"><table class="tbl compare"><thead><tr><th>Choice</th><th>Fits with the car inside?</th><th>Parts total</th><th></th></tr></thead><tbody>
     ${rows.map((r) => {
       const ro = roomOnly(r);
-      return `<tr class="${r.fits ? 'fit' : 'nofit'}"><td><strong>${esc(r.name)}</strong>${r.slope === 10 && r.option !== 'lift' ? ' ' + tag('NOT ADA', 'bad') : ''}${r.money.unknownCount ? ' ' + tag(r.money.unknownCount + ' price(s) unknown', 'warn') : ''}${r.money.estimateCount ? ' ' + tag(r.money.estimateCount + ' ESTIMATE', 'warn') : ''}</td>
-        <td>${r.fits ? '<span class="ok">✓ Fits</span>' : `<span class="no">✗ No</span> <small>${esc(r.problems[0] ? r.problems[0].msg : '')}${r.problems.length > 1 ? ` (+${r.problems.length - 1} more)` : ''}</small>`}${ro === true ? '<br><small>Fits the room if the car parks outside.</small>' : ''}</td>
+      return `<tr class="${r.fits ? 'fit' : 'nofit'}"><td><strong>${esc(r.name)}</strong>${r.option !== 'lift' && r.slope < 12 ? ' ' + tag('Steeper than 1:12', 'warn') : ''}${r.option === 'lift' ? ' ' + tag('Later, if a wheelchair is needed', 'warn') : ''}${r.money.unknownCount ? ' ' + tag(r.money.unknownCount + ' price(s) unknown', 'warn') : ''}${r.money.estimateCount ? ' ' + tag(r.money.estimateCount + ' ESTIMATE', 'warn') : ''}</td>
+        <td>${r.fits ? '<span class="ok">✓ Fits</span>' : `<span class="no">✗ No</span> <small>${esc(r.problems[0] ? r.problems[0].msg : '')}${r.problems.length > 1 ? ` (+${r.problems.length - 1} more)` : ''}</small>`}${ro === true && !r.fits ? '<br><small>Fits the room if the car parks outside.</small>' : ''}</td>
         <td class="num">${esc(money(r.money.total))}</td>
-        <td><button class="btn small" data-choose='${esc(JSON.stringify({ option: r.option, liftVariant: r.liftVariant || state.liftVariant, slope: r.slope || 12, deck: r.deck || state.deck }))}'>Look at it</button></td></tr>`;
+        <td><button class="btn small" data-choose='${esc(JSON.stringify({ option: r.option, liftVariant: r.liftVariant || state.liftVariant, slope: r.slope || state.slope, deck: r.deck || state.deck, rampShape: r.rampShape || state.rampShape }))}'>Look at it</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <h2>Used items</h2>
     <p>${esc(USED.noLift)}</p>
@@ -546,7 +555,7 @@ function onClick(e) {
     return;
   }
   if (d.reset) { const ds = defaultState(); set({ option: ds.option, liftVariant: ds.liftVariant, slope: ds.slope, rampShape: ds.rampShape, rampSpec: null, car: null, doors: ds.doors }); return; }
-  if (d.choose) { const c = JSON.parse(d.choose); state = { ...state, ...c, car: null, rampSpec: null, rampShape: 'u' }; save(); location.hash = 'garage'; return; }
+  if (d.choose) { const c = JSON.parse(d.choose); state = { ...state, rampShape: 'l', ...c, car: null, rampSpec: null }; save(); location.hash = 'garage'; return; }
   if (d.preview) { previewUnlocked = true; render(); return; }
   if (d.print) { window.print(); return; }
   if (d.clearPrices) { set({ priceOverrides: {} }); return; }
@@ -578,11 +587,6 @@ function onChange(e) {
     set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' ? {} : { car: null }) }); return;
   }
   if (d.doorUsed) { const doors = { ...state.doors, [d.doorUsed]: { ...state.doors[d.doorUsed], used: t.checked } }; set({ doors }); return; }
-  if (d.doorWc) {
-    const doors = {};
-    for (const k of Object.keys(state.doors)) doors[k] = { ...state.doors[k], wheelchair: k === d.doorWc, used: k === d.doorWc ? true : state.doors[k].used };
-    set({ doors }); return;
-  }
   if (d.confirm) { set({ confirmed: { ...(state.confirmed || {}), [d.confirm]: t.checked } }); return; }
   if (d.edit) {
     const key = d.edit;
@@ -620,7 +624,7 @@ function onChange(e) {
       try {
         const j = JSON.parse(txt);
         if (!j || j.app !== 'garage-ramp-planner' || typeof j.state !== 'object') throw new Error('This is not a Garage Ramp Planner settings file.');
-        state = { ...defaultState(), ...j.state }; save(); render();
+        state = migrate(j.state); save(); render();
         const m2 = document.getElementById('filemsg'); if (m2) m2.textContent = 'Settings loaded.';
       } catch (er) { if (m) m.textContent = 'Could not load it: ' + er.message; }
     });

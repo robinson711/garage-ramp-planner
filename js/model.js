@@ -93,7 +93,7 @@ export function carShapes(v, { parking = 'pullIn', x, y, doors = defaultDoors() 
 export function defaultDoors() {
   return {
     driverFront: { used: true, wheelchair: false },
-    passFront: { used: true, wheelchair: true },
+    passFront: { used: true, wheelchair: false },
     driverRear: { used: true, wheelchair: false },
     passRear: { used: true, wheelchair: false },
   };

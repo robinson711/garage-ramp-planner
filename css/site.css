@@ -229,3 +229,5 @@ fieldset { min-width: 0; }
   .compare tr.fit { border-left: 6px solid var(--good); }
   .compare tr.nofit { border-left: 6px solid var(--bad); }
 }
+.choices label, .choices select { max-width: 100%; }
+.choices select { display: block; width: 100%; }

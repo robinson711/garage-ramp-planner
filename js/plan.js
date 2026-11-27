@@ -4,32 +4,45 @@ import { buildLayout, buildLift, rampProblems, liftProblems, totalRun } from './
 import { evaluate, search } from './search.js';
 import { rampParts, packCuts, shoppingLines, totals, lineFor, DECKING } from './materials.js';
 
-/** The ramp shape used when a person has not picked one: the best room-fitting U found by the search. */
+/** U-shaped (switchback) ramps that fit the empty garage, found by the search. */
 export const DEFAULT_RAMP = {
-  12: { slope: 12, topY: 0, legs: [{ dir: '+x', run: 24, align: 'a', landAlign: 'a' }, { dir: '+y', run: 126, align: 'a', landAlign: 'a' }, { dir: '-x', run: 132, align: 'a' }] },
-  10: { slope: 10, topY: 0, legs: [{ dir: '+x', run: 6, align: 'a', landAlign: 'a' }, { dir: '+y', run: 120, align: 'a', landAlign: 'a' }, { dir: '-x', run: 109, align: 'a' }] },
+  12: { slope: 12, topY: 10.25, legs: [{ dir: '+x', run: 12, align: 'a', landAlign: 'b' }, { dir: '+y', run: 144, align: 'b', landAlign: 'a' }, { dir: '-x', run: 126, align: 'a' }] },
 };
+
+/** Slopes a person can pick: 1:12 is the target; steeper ones carry a warning. Never steeper than 1:8. */
+export const SLOPES = [12, 11, 10, 9, 8];
+
+export function slopeLabel(n, v) {
+  const run = totalRun(v.rise + (v.rampBottomFloorDrop || 0), n);
+  const r = Math.round(run), ft = Math.floor(r / 12), inch = r - ft * 12;
+  const len = `about ${ft} ft ${inch} in long`;
+  if (n === 12) return `1:12, gentlest (${len})`;
+  return `1:${n}, steeper (${len})`;
+}
 
 /** Ramp shapes a person can pick on the Garage screen. The last leg is stretched to make the runs add up. */
 export const RAMP_SHAPES = {
-  u: { name: 'U-shape (switchback)', spec: (slope) => DEFAULT_RAMP[slope] || DEFAULT_RAMP[12] },
-  l: { name: 'L-shape', spec: (slope) => ({ slope, topY: 0, legs: [{ dir: '+x', run: 6, align: 'a', landAlign: 'b' }, { dir: '+y', run: 200, align: 'a' }] }) },
+  u: { name: 'U-shape (switchback)', spec: (slope) => DEFAULT_RAMP[slope] || { ...DEFAULT_RAMP[12], slope } },
+  // Out of the door toward the window wall, turn, and run down the window wall toward the garage door.
+  // At 1:11 this is the gentlest ramp that fits with the Palisade parked inside (30 in clear, 36 in landings).
+  l: { name: 'L-shape along the window wall', spec: (slope) => ({ slope, topY: 7, legs: [{ dir: '+x', run: 77, align: 'a', landAlign: 'a' }, { dir: '+y', run: 180, align: 'b' }] }) },
   straight: { name: 'Straight', spec: (slope) => ({ slope, topY: 0, legs: [{ dir: '+x', run: 200, align: 'a' }] }) },
 };
 
 /** Default car spot per access type (found by the search with the files' sizes). */
 export const DEFAULT_CAR = {
   lift: { parking: 'backIn', x: 159, y: 54.8 },
-  ramp: { parking: 'pullIn', x: 160, y: 79.3 },
+  ramp: { parking: 'pullIn', x: 111.75, y: 58.4 },
 };
 
 export function defaultState() {
   return {
-    option: 'lift',          // 'lift' | 'ramp' | 'alum'
+    option: 'ramp',          // 'lift' | 'ramp' | 'alum'
     liftVariant: 'side',     // 'side' (90-degree) | 'straight'
-    slope: 12,
+    slope: 11,
     deck: 'wood',            // 'wood' | 'trex'
-    rampShape: 'u',          // key of RAMP_SHAPES
+    rampShape: 'l',          // key of RAMP_SHAPES
+    rules: 'walk-30',        // design rules version: walking users, 30 in clear (wheelchair = add a lift later)
     rampSpec: null,          // null = the chosen shape, scaled to the rise
     car: null,               // null = DEFAULT_CAR[...]
     carRotate: 0,
@@ -52,7 +65,7 @@ export function valuesFor(project, state) {
 
 /** Ramp spec for the current rise and slope: keeps the shape, stretches the last leg so runs add up. */
 export function rampSpecFor(v, state) {
-  const shape = RAMP_SHAPES[state.rampShape || 'u'] || RAMP_SHAPES.u;
+  const shape = RAMP_SHAPES[state.rampShape || 'l'] || RAMP_SHAPES.l;
   const base = state.rampSpec || shape.spec(state.slope);
   const R = Math.round(totalRun(v.rise + (v.rampBottomFloorDrop || 0), state.slope) * 100) / 100;
   const legs = base.legs.map((l) => ({ ...l }));
@@ -112,7 +125,10 @@ export function computePlan(project, prices, state) {
     lines = liftLines(prices, state.liftVariant);
     warnings.push(...liftWarnings(v, access, car, state));
   } else if (state.option === 'alum') {
-    lines = [lineFor('ezU', 1, prices, 'Kit sized for a 24 ft U-shaped ramp with top and turn-back landings')];
+    lines = [lineFor('ezU', 1, prices, 'Kit sized for about 24 ft of ramp with landings (this price is for a U-shaped kit: ask the seller to price the L shape)')];
+  }
+  if (access.type === 'ramp' && car && (state.rampShape || 'l') === 'l' && !problems.length) {
+    warnings.push({ code: 'park-tight', msg: 'Tight fit: the car must park in one spot, within about 2 in front to back and side to side. The nose stops about 2 in from the top landing. Put a wheel stop on the floor and paint a mark for the driver-side mirror. The driver walks to the ramp behind the car, along the garage door (about 2 ft of room).' });
   }
   const t = totals(lines, { taxRate: v.taxRate, contingency: v.contingency, overrides: state.priceOverrides || {} });
   return { deckId: state.deck, deckThick: DECKING[state.deck].thick, option: state.option, v, access, car, problems, warnings, parts, boards, hardware, money: t, room: roomPolygon(v), zones: fixedZones(v), door: houseDoor(v), K: rampConstants(v), unconfirmed: unconfirmed(project, state) };
@@ -145,7 +161,7 @@ export function liftLines(prices, variant = 'side') {
     lineFor('permit', 1, prices, 'Lift permit and inspection'),
     lineFor('liftFreight', 1, prices, 'Delivery'),
     lineFor('liftGate', 1, prices, 'Stops anyone stepping out of the house door when the lift is down'),
-    lineFor('grip', 1, prices, 'Grip strip on the floor where the wheelchair turns onto the lift'),
+    lineFor('grip', 1, prices, 'Grip strip on the floor in front of the lift'),
     lineFor('light', 1, prices, 'Light over the lift'),
   ];
 }
@@ -154,16 +170,14 @@ export function liftLines(prices, variant = 'side') {
 export function compareAll(project, prices, state) {
   const rows = [];
   const variants = [
+    { option: 'ramp', slope: 11, deck: 'wood', rampShape: 'l', name: 'Wood L-ramp 1:11, treated deck boards' },
+    { option: 'ramp', slope: 11, deck: 'trex', rampShape: 'l', name: 'Wood L-ramp 1:11, Trex deck boards' },
+    { option: 'alum', slope: 11, rampShape: 'l', name: 'Aluminum modular L-ramp 1:11 (new kit)' },
+    { option: 'ramp', slope: 12, deck: 'wood', rampShape: 'u', name: 'Wood U-ramp 1:12, treated deck boards' },
     { option: 'lift', liftVariant: 'side', name: 'Platform lift, 90-degree exit (new)' },
-    { option: 'lift', liftVariant: 'straight', name: 'Platform lift, straight-through (new)' },
-    { option: 'ramp', slope: 12, deck: 'wood', name: 'Wood ramp 1:12, treated deck boards' },
-    { option: 'ramp', slope: 12, deck: 'trex', name: 'Wood ramp 1:12, Trex deck boards' },
-    { option: 'ramp', slope: 10, deck: 'wood', name: 'Wood ramp 1:10, treated deck boards (NOT ADA)' },
-    { option: 'ramp', slope: 10, deck: 'trex', name: 'Wood ramp 1:10, Trex deck boards (NOT ADA)' },
-    { option: 'alum', slope: 12, name: 'Aluminum modular ramp 1:12 (new kit)' },
   ];
   for (const vr of variants) {
-    const st = { ...state, ...vr, car: null, rampSpec: null, rampShape: 'u' };
+    const st = { ...state, rampShape: 'l', ...vr, car: null, rampSpec: null };
     // Best car spot for this access, found by the search.
     const v = valuesFor(project, st);
     const access = accessFor(v, st);

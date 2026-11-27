@@ -95,7 +95,7 @@ export function frameSegment(v, seg, deck, ctx) {
     ctx.holdDowns += posts.length * 2;
     ctx.grk += posts.length * 2 * 4;
     // Curbs on both sides (2x6 on edge on the deck).
-    add({ label: `${seg.id}-C`, name: 'Curb, on edge along each side', stock: '2x6', len: runLen * factor, qty: 2, note: 'Keeps wheels from rolling off (ADA 405.9.2)' });
+    add({ label: `${seg.id}-C`, name: 'Curb, on edge along each side', stock: '2x6', len: runLen * factor, qty: 2, note: 'Keeps a cane tip or walker foot from slipping off the edge' });
     // Decking boards across the run.
     const nBoards = Math.ceil((runLen * factor) / (deck.width + deck.gap));
     add({ label: `${seg.id}-D`, name: 'Deck board, across the ramp', stock: deck.stock, len: wd, qty: nBoards });

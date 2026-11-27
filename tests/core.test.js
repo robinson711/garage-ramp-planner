@@ -7,7 +7,7 @@ import { plainValues, carShapes, carProblems, roomPolygon } from '../js/model.js
 import { buildLayout, rampProblems, totalRun, buildLift } from '../js/ramp.js';
 import { evaluate, pathExists } from '../js/search.js';
 import { rampParts, packCuts, shoppingLines, totals, STOCK } from '../js/materials.js';
-import { computePlan, defaultState, DEFAULT_RAMP, rampSpecFor, valuesFor } from '../js/plan.js';
+import { computePlan, defaultState, DEFAULT_RAMP, DEFAULT_CAR, rampSpecFor, valuesFor } from '../js/plan.js';
 import { rampSteps, liftSteps, TOOLS } from '../js/steps.js';
 
 const project = JSON.parse(fs.readFileSync(new URL('../data/project.json', import.meta.url)));
@@ -39,13 +39,17 @@ test('runs must add up to the rise at the chosen slope', () => {
   assert.ok(rampProblems(v, bad).some((p) => p.code === 'run-sum'));
 });
 
-test('slope steeper than 1:10 is never allowed; 1:10 only warns', () => {
+test('slope steeper than 1:8 is never allowed; 1:11 to 1:8 only warn; 1:12 has no slope warning', () => {
   const v = V();
-  const steep = buildLayout(v, { slope: 8, topY: 0, legs: [{ dir: '+y', run: 23.5 * 8, align: 'a' }] });
-  assert.ok(rampProblems(v, steep).some((p) => p.code === 'too-steep'));
-  const ten = buildLayout(v, rampSpecFor(v, { slope: 10 }));
-  const P = rampProblems(v, ten);
-  assert.ok(P.some((p) => p.code === 'not-ada' && p.severity === 'warn'));
+  const steep = buildLayout(v, { slope: 7, topY: 0, legs: [{ dir: '+y', run: 23.5 * 7, align: 'a' }] });
+  assert.ok(rampProblems(v, steep).some((p) => p.code === 'too-steep' && p.severity === 'stop'));
+  for (const slope of [11, 10, 9, 8]) {
+    const P = rampProblems(v, buildLayout(v, rampSpecFor(v, { slope, rampShape: 'l' })));
+    assert.ok(P.some((p) => p.code === 'steep' && p.severity === 'warn'), `1:${slope} warns`);
+    assert.ok(!P.some((p) => p.code === 'too-steep'));
+  }
+  const P12 = rampProblems(v, buildLayout(v, rampSpecFor(v, { slope: 12, rampShape: 'u' })));
+  assert.ok(!P12.some((p) => p.code === 'steep' || p.code === 'too-steep'));
 });
 
 test('a run rising more than 30 in fails (ADA 405.6)', () => {
@@ -55,20 +59,28 @@ test('a run rising more than 30 in fails (ADA 405.6)', () => {
 });
 
 /* ---------- landings ---------- */
-test('landing shorter than 60 in is flagged, shorter than 36 in fails code', () => {
-  const v48 = { ...V(), landingLength: 48 };
-  assert.ok(rampProblems(v48, buildLayout(v48, rampSpecFor(v48, { slope: 12 }))).some((p) => p.code === 'landing-short'));
+test('landings are 36 in; shorter than 36 in fails', () => {
+  const v = V();
+  assert.equal(v.landingLength, 36);
+  assert.ok(!rampProblems(v, buildLayout(v, rampSpecFor(v, { slope: 11, rampShape: 'l' }))).some((p) => p.code === 'landing-code'));
   const v30 = { ...V(), landingLength: 30 };
-  assert.ok(rampProblems(v30, buildLayout(v30, rampSpecFor(v30, { slope: 12 }))).some((p) => p.code === 'landing-code'));
+  assert.ok(rampProblems(v30, buildLayout(v30, rampSpecFor(v30, { slope: 11, rampShape: 'l' }))).some((p) => p.code === 'landing-code'));
 });
 
-test('top landing gives at least 48 in in front of the door (ADA 404.2.4.1 push side)', () => {
+test('clear width is 30 in minimum; narrower fails', () => {
   const v = V();
-  const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+  assert.equal(v.clearWidth, 30);
+  assert.ok(!rampProblems(v, buildLayout(v, rampSpecFor(v, { slope: 11, rampShape: 'l' }))).some((p) => p.code === 'narrow'));
+  const v28 = { ...V(), clearWidth: 28 };
+  assert.ok(rampProblems(v28, buildLayout(v28, rampSpecFor(v28, { slope: 11, rampShape: 'l' }))).some((p) => p.code === 'narrow'));
+});
+
+test('top landing gives 36 in of level space in front of the door', () => {
+  const v = V();
+  const lay = buildLayout(v, rampSpecFor(v, { slope: 11, rampShape: 'l' }));
   assert.ok(!rampProblems(v, lay).some((p) => p.code === 'door-approach'));
-  const small = { ...v, landingLength: 36 };
-  const lay2 = buildLayout(small, rampSpecFor(small, { slope: 12 }));
-  assert.ok(rampProblems(small, lay2).some((p) => p.code === 'door-approach'));
+  const big = { ...v, doorLanding: 60 };
+  assert.ok(rampProblems(big, lay).some((p) => p.code === 'door-approach'));
 });
 
 /* ---------- room and collisions ---------- */
@@ -78,15 +90,28 @@ test('a straight 1:12 ramp out of the door hits the wall (must fail)', () => {
   assert.ok(rampProblems(v, lay).some((p) => p.code === 'wall'));
 });
 
-test('the default U ramp fits the empty garage', () => {
+test('the 1:12 U ramp fits the empty garage', () => {
   const v = V();
-  const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+  const lay = buildLayout(v, rampSpecFor(v, { slope: 12, rampShape: 'u' }));
   assert.deepEqual(rampProblems(v, lay).filter((p) => p.severity !== 'warn'), []);
 });
 
-test('the U ramp and the Palisade cannot share the garage (must fail)', () => {
+test('the 1:11 L ramp along the window wall fits with the Palisade pulled in at the default spot', () => {
   const v = V();
-  const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+  const st = defaultState();
+  assert.equal(st.slope, 11); assert.equal(st.rampShape, 'l'); assert.equal(st.option, 'ramp');
+  const lay = buildLayout(v, rampSpecFor(v, st));
+  assert.deepEqual(rampProblems(v, lay).filter((p) => p.severity !== 'warn'), []);
+  const car = carShapes(v, DEFAULT_CAR.ramp);
+  assert.deepEqual(evaluate(v, lay, car), []);
+  // The spot is tight: 2-1/2 in toward the house or 4 in toward the left wall breaks it.
+  assert.ok(evaluate(v, lay, carShapes(v, { ...DEFAULT_CAR.ramp, y: DEFAULT_CAR.ramp.y - 2.5 })).length > 0);
+  assert.ok(evaluate(v, lay, carShapes(v, { ...DEFAULT_CAR.ramp, x: DEFAULT_CAR.ramp.x - 4 })).length > 0);
+});
+
+test('the 1:12 U ramp and the Palisade cannot share the garage (must fail)', () => {
+  const v = V();
+  const lay = buildLayout(v, rampSpecFor(v, { slope: 12, rampShape: 'u' }));
   for (const parking of ['pullIn', 'backIn']) for (let x = 77; x <= 180; x += 4) {
     const car = carShapes(v, { parking, x, y: v.garageDepth - v.garageDoorTrackDepth - v.carLength - 0.5 });
     assert.ok(evaluate(v, lay, car).length > 0, `car at ${x} ${parking} should not fit`);
@@ -129,13 +154,11 @@ test('L-shaped room: a box over the house corner is outside', () => {
   assert.equal(rectInsidePolygon(rect(110, 10, 30, 30), poly), true);
 });
 
-test('clearance: wheelchair door space needs 60 in', () => {
+test('clearance: no wheelchair door by default; every door gets its swing space', () => {
   const v = V();
   const car = carShapes(v, { parking: 'pullIn', x: 140, y: 79 });
-  const z = car.zones.find((z) => z.wheelchair);
-  assert.equal(z.r.w, 60);
-  const other = car.zones.find((z) => !z.wheelchair);
-  assert.equal(other.r.w, Math.max(36, v.doorSwingOut));
+  assert.ok(!car.zones.some((z) => z.wheelchair));
+  for (const z of car.zones) assert.equal(z.r.w, Math.max(v.clearOtherDoor, v.doorSwingOut));
 });
 
 test('path finder: blocked corridor has no path, open one does', () => {
@@ -175,8 +198,9 @@ test('shopping list lumber equals cut list boards', () => {
 test('totals recalculate when a price is edited', () => {
   const st = { ...defaultState(), option: 'ramp' };
   const a = computePlan(project, prices, st).money;
-  const b = computePlan(project, prices, { ...st, priceOverrides: { '2x6x12': 100 } }).money;
-  const line = b.lines.find((l) => l.key === '2x6x12');
+  const key = a.lines.find((l) => /^2x6x/.test(l.key)).key;
+  const b = computePlan(project, prices, { ...st, priceOverrides: { [key]: 100 } }).money;
+  const line = b.lines.find((l) => l.key === key);
   assert.ok(line);
   assert.equal(line.total, Math.round(line.qty * 100 * 100) / 100);
   assert.ok(b.total > a.total);

@@ -2,6 +2,8 @@
 
 A free, step-by-step website for planning a safe, step-free way from a garage into a house. It is built for people who have never used a design tool.
 
+The ramp is planned for people who walk, with a cane or a walker: 30 in between the handrails and 36 in landings. It is not built for a wheelchair. If a wheelchair is ever needed, the plan is to add a platform lift, which the site also prices.
+
 **Live site:** https://robinson711.github.io/garage-ramp-planner/
 
 ## What it does
@@ -10,8 +12,8 @@ The site walks you through 8 screens:
 
 1. **Start**: what the site is for.
 2. **Measure**: a picture for every tape measurement. The cut list and the shopping list stay locked until every critical measurement is confirmed.
-3. **Garage**: a to-scale 2D plan and a 3D view. You can drag the car, turn it around, choose which car doors open and where the wheelchair transfer happens, and see plain-language red/green checks.
-4. **Compare**: compares a platform lift, a wood ramp (with wood or Trex deck boards), a 1:10 ramp (flagged NOT ADA) and an aluminum kit. Each is checked against the parked car and listed cheapest first, alongside used listings and inspection checklists.
+3. **Garage**: a to-scale 2D plan and a 3D view. You can drag the car, turn it around, choose which car doors open, and see plain-language red/green checks.
+4. **Compare**: compares a wood ramp (with wood or Trex deck boards), an aluminum kit and, for later, a platform lift. Each is checked against the parked car. The gentlest ramp that fits is recommended, alongside used listings and inspection checklists.
 5. **Shop**: Lowe's prices with item numbers, links and the date each was checked. Prices can be edited, and the list includes 10% contingency and tax. Labor is never included.
 6. **Cut**: every board laid out on stock lengths with a 1/8 in saw kerf, with a labeled diagram.
 7. **Build**: one step per page with large drawings, parts, tools, safety icons and a check before you move on.
