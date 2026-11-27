@@ -125,7 +125,7 @@ const PICTURES = {
   trexScrew: { title: 'Trex deck screw', make: () => screw(2.5, 0.22, 0.1, C.black, false, 'Composite deck screw'), what: 'Made for Trex boards: the head does not mushroom the surface.' },
   sdScrew: { title: 'Connector screw (#9 x 1-1/2 in)', make: () => screw(1.5, 0.24, 0.1, C.zinc, true, 'Connector screw'), what: 'The only screw to use in joist hangers and hold-downs. One in every hole.' },
   hanger: { title: 'Joist hanger', make: hanger, what: 'A metal cup screwed to the face of a landing. The end of a ramp joist drops into it.' },
-  holdDown: { title: 'Hold-down (tension tie)', make: holdDown, what: 'Ties each handrail post to the frame so a hard push on the rail cannot pry the post loose. Follow the instructions in its package.' },
+  holdDown: { title: 'Hold-down (tension tie)', make: holdDown, what: 'Ties each handrail post to the frame so a hard push on the rail cannot pry the post loose. Where it goes on this ramp is not settled yet: see the pro check list.' },
   bracket: { title: 'Handrail bracket', make: bracket, what: 'Screws to the inside face of a post and holds the round rail.' },
   rail: { title: 'Round handrail, splice sleeve and end cap', make: railParts, what: 'The rail people grip. Sleeves join two pieces; caps cover every end.' },
   grip: { title: 'Grip strip', make: gripStrip, what: 'Stick it across the ramp so shoes, canes and walker feet do not slip.' },

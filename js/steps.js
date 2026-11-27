@@ -118,7 +118,7 @@ export function rampSteps(plan, deckLabel) {
           `With your helper, lift the joist box onto the beams so the outer joists sit tight against the posts. The top of the joists must be ${fmtIn(g.joistTop)} above the floor${g.isTop ? `, so the finished deck is ${fmtIn(g.z)}: level with the threshold` : ''}.`,
           'Check level in both directions. Shim nothing: if it is not level, loosen the beam bolts, move the plies and re-tighten.',
           'Bolt every post to the outer joist next to it with 2 bolts. Then drive 2 structural screws down through each joist into each beam it crosses.',
-          `At every post, fit a blocking piece (${s.id}-BK) between the outer joist and the next joist, and install a hold-down (Simpson DTT2Z) from the post to the blocking, as its instructions show.`,
+          `At every post, fit a blocking piece (${s.id}-BK) between the outer joist and the next joist. The hold-down (Simpson DTT2Z) ties the post to that blocking. STOP before installing it: its exact position is not settled for this ramp (see the pro check list). Have the building official or an engineer tell you where it goes, and follow the instructions printed in its package.`,
         ],
         table: { head: ['What', 'Size or height'], rows: [
           ['Deck top (finished)', fmtIn(g.z)], ['Joist top', fmtIn(g.joistTop)], ['Beam top', fmtIn(g.beamTop)], ['Post length (floor to rail top)', L(g.fullPost)],
@@ -144,7 +144,7 @@ export function rampSteps(plan, deckLabel) {
           ...(g.lines.some((l) => l.type === 'block') ? [`Where the table says "block", stand a ground-contact block under every joist and toe-screw it to the joist.`] : []),
           ...(g.sFlat != null ? [`Near the bottom, the joists get too low for 2x6. Lay the flat sleeper (${s.id}-S) on the floor ${L(g.sFlat)} from the top end, set the tapered toe pieces (${s.id}-T) on it, and join each toe to its joist with a splice block (${s.id}-SP) and structural screws.`] : []),
           'Bolt each post to the outer joist beside it with 2 bolts. Drive 2 structural screws down through each joist into each beam.',
-          `Fit blocking (${s.id}-BK) and a hold-down at every post, like the landing.`,
+          `Fit blocking (${s.id}-BK) at every post, like the landing. Hold the hold-downs until their position is settled (see the landing step).`,
           `Check the slope: set a 2 ft level on the joists with one end on a ${fmtIn(check24)} block. The bubble should be centered. Steeper than that is not allowed.`,
         ],
         table: { head: ['Post', 'From the top end', 'Post length', 'Deck height there', 'Under the joists'], rows: postRows },

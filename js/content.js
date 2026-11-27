@@ -79,6 +79,7 @@ export const GENERAL_ASSUMPTIONS = [
 
 export const PRO_CHECK = [
   'A building official or licensed contractor should look at the frame before anyone uses the ramp.',
+  'Handrail post connection: have an engineer or the building official say exactly how each post and its hold-down (Simpson DTT2Z) fasten to the frame. Published deck guides (JLC; Fairfax and Alexandria, VA deck details) say guard-post hardware does not give the needed strength on 2x6 joists, and this ramp uses 2x6 joists. Those guides are for deck guards, not ramp handrails on posts that stand on the floor, so whether they apply here is UNVERIFIED.',
   'The ramp is freestanding: nothing fastens it to the floor or the house. Have the pro confirm it cannot slide, rock or tip when someone leans hard on a handrail, and whether it should be anchored (only after the slab check below).',
   'Ask the county whether a permit is needed (ramp: probably; lift: very likely, plus an electrical permit for new wiring).',
   'Ask the builder or the county whether the slab is post-tensioned before ANY drilling or cutting into the floor.',
