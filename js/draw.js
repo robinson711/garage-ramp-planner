@@ -255,14 +255,15 @@ export function stepPicture(st, plan, opts = {}) {
         <rect x="80" y="${bot - rd}" width="330" height="${rd}" fill="#d9a74e" stroke="#2b2f36"/>
         ${xs.map((x) => `<rect x="${x}" y="${top}" width="10" height="${bot - top}" fill="#c9ab76" stroke="#2b2f36"/>`).join('')}
         <text x="${80 + 165}" y="${deckY - 36 * 7 - 14}" class="lbl small" text-anchor="middle">round handrail (next step), top 36 in</text>
-        <text x="${80 + 165}" y="${top - 8 + 30}" class="lbl small" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">top rail 2x4</text>
-        <text x="${80 + 165}" y="${bot - 4}" class="lbl small" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">bottom rail 2x4</text>
+        ${[[80 + 165, top + 22, 'top rail 2x4'], [80 + 165, bot - 4, 'bottom rail 2x4'], [xs[1] + 25, top + 84, 'gap under 4 in'], [xs[4] + 5, (top + bot) / 2 + 30, 'spindle']].map(([x, y, t]) => `<rect x="${x - t.length * 4.6 - 4}" y="${y - 14}" width="${t.length * 9.2 + 8}" height="19" rx="3" class="lblbg"/>`).join('')}
+        <text x="${80 + 165}" y="${top - 8 + 30}" class="lbl small" text-anchor="middle">top rail 2x4</text>
+        <text x="${80 + 165}" y="${bot - 4}" class="lbl small" text-anchor="middle">bottom rail 2x4</text>
         <text x="${80 - sx / 2}" y="${deckY - 120}" class="lbl small" text-anchor="middle" fill="#fff" transform="rotate(-90 ${80 - sx / 2} ${deckY - 120})">post</text>
         <line x1="440" y1="${top}" x2="440" y2="${deckY}" stroke="#c2185b" stroke-width="2"/><line x1="432" y1="${top}" x2="448" y2="${top}" stroke="#c2185b" stroke-width="2"/>
         <text x="452" y="${top + 60}" class="lbl small" fill="#c2185b" transform="rotate(90 452 ${top + 60})">32 in to top of rail</text>
         <line x1="${xs[1] + 10}" y1="${top + 90}" x2="${xs[2]}" y2="${top + 90}" stroke="#c2185b" stroke-width="2"/>
-        <text x="${xs[1] + 25}" y="${top + 84}" class="lbl small" fill="#c2185b" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">gap under 4 in</text>
-        <text x="${xs[4] + 5}" y="${(top + bot) / 2 + 30}" class="lbl small" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">spindle</text>
+        <text x="${xs[1] + 25}" y="${top + 84}" class="lbl small" fill="#c2185b" text-anchor="middle">gap under 4 in</text>
+        <text x="${xs[4] + 5}" y="${(top + bot) / 2 + 30}" class="lbl small" text-anchor="middle">spindle</text>
         <text x="${80 + 165}" y="${deckY + 10}" class="lbl small" text-anchor="middle">2 in gap under the bottom rail</text>
       </svg>`;
     }

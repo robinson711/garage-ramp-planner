@@ -273,7 +273,7 @@ fieldset { min-width: 0; }
 .isopic { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
 .isopic .i-call { font-size: 19px; font-weight: 700; fill: #111418; }
 .isopic .i-letter { font-size: 19px; font-weight: 800; fill: #c2185b; }
-.isopic .i-end { font-size: 16px; font-weight: 800; fill: #333a44; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.isopic .i-end { font-size: 16px; font-weight: 800; fill: #333a44; }
 .isopic .i-note { font-size: 16px; fill: #5a4a30; }
 .isofig figcaption { margin: .4rem 0; }
 .isokey { border-collapse: collapse; width: 100%; }
@@ -289,9 +289,9 @@ fieldset { min-width: 0; }
 .framepic .f-small { font-size: 16px; }
 .framepic .f-lbl { font-size: 19px; font-weight: 800; }
 .framepic .f-dimtxt { font-size: 16px; font-weight: 700; }
-.framepic .f-tag { font-size: 17px; font-weight: 700; font-style: italic; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+.framepic .f-tag { font-size: 17px; font-weight: 700; font-style: italic; }
 .framepic .dim line { stroke: var(--measure); stroke-width: 1.5; }
-.framepic .dim text { fill: #c2185b; font-size: 17px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.framepic .dim text { fill: #c2185b; font-size: 17px; font-weight: 700; }
 .f-deck { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; }
 /* Same colours as the 3D pictures (PART_COLORS in isodraw.js). */
 .f-joist { fill: #e2c48d; stroke: #2b2f36; stroke-width: .8; }
@@ -372,3 +372,6 @@ fieldset { min-width: 0; }
   .printing .hwcard .isopic { max-height: 1.9in; }
   .printing .joinfig .isopic { max-height: 3in; }
 }
+
+/* Label backgrounds: a plain white box behind the words (text outlines print badly in some PDF viewers). */
+.lblbg { fill: #fff; opacity: .9; }

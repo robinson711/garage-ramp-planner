@@ -14,7 +14,11 @@ function dimH(x1, x2, y, label, up = true) {
 function dimV(x, y1, y2, label, left = true) {
   return `<g class="dim"><line x1="${n(x)}" y1="${n(y1)}" x2="${n(x)}" y2="${n(y2)}"/><line x1="${n(x - 5)}" y1="${n(y1)}" x2="${n(x + 5)}" y2="${n(y1)}"/><line x1="${n(x - 5)}" y1="${n(y2)}" x2="${n(x + 5)}" y2="${n(y2)}"/><text x="${n(left ? x - 8 : x + 8)}" y="${n((y1 + y2) / 2 + 5)}" text-anchor="${left ? 'end' : 'start'}">${esc(label)}</text></g>`;
 }
-const tag = (x, y, t, anchor = 'start') => `<text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" class="f-tag">${esc(t)}</text>`;
+const tag = (x, y, t, anchor = 'start') => {
+  const w = String(t).length * 9.4 + 8;
+  const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 4 : x - 4;
+  return `<rect x="${n(x0)}" y="${n(y - 16)}" width="${n(w)}" height="21" rx="3" class="lblbg"/><text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" class="f-tag">${esc(t)}</text>`;
+};
 
 /** Colour key shown under the measured drawings. */
 export function frameLegend(kinds) {
@@ -134,7 +138,7 @@ export function landingPlan(g) {
   // Name the parts right on the drawing.
   const j2 = Math.min(g.dy - 0.75, Math.max(0.75, 1 * g.spacing));
   parts.push(tag(X(g.dx / 2), Y(j2 + g.spacing / 2), 'joist', 'middle'));
-  parts.push(tag(X(g.dx) - 1.5 * sc - 6, Y(g.dy * 0.75), 'rim', 'end'));
+  parts.push(tag(X(g.dx) - 1.5 * sc - 6, Y(g.spacing * 2.5) + 6, 'rim joist', 'end'));
   parts.push(tag(X(0) + post / 2 + 4, Y(g.dy) + post + 18, 'post (4x4)', 'start'));
   if (g.hasBeams) parts.push(tag(X(g.dx) + 3.25 * sc + 6, Y(-g.post) + 4, 'beam (under the joists)', 'start'));
   parts.push(dimH(X(0), X(g.dx), Y(g.dy) + post + 28, `${I(g.dx)} (joist length)`, false));
