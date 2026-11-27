@@ -5,6 +5,7 @@ import { rampProblems, boundsOf } from './ramp.js';
 import { topView, measurePicture, profile, boardSvg, stepPicture, stepKeymap } from './draw.js';
 import { overviewIso, landingIso } from './isodraw.js';
 import { frameLegend } from './framedraw.js';
+import { hardwareCards } from './hardwaredraw.js';
 import { rampSteps, liftSteps, alumSteps, TOOLS } from './steps.js';
 import { DECKING, STOCK } from './materials.js';
 import { fmtFtIn, fmtIn, parseLength } from './geometry.js';
@@ -381,6 +382,7 @@ function screenShop() {
       <tr><td>Sales tax (${p.v.taxRate}%) ${tag('ESTIMATE', 'warn')}</td><td class="num">${esc(money(t.tax))}</td></tr>
       <tr class="grand"><td>Total, parts only</td><td class="num">${esc(money(t.total))}</td></tr></tbody></table>
     ${Object.keys(state.priceOverrides || {}).length ? '<p><button class="btn" data-clear-prices="1">Put back the original prices</button></p>' : ''}
+    ${showLines ? `<h2>What the hardware looks like</h2><p>Drawings, not photos and not to scale. The item on the shelf may look a little different: match the item number.</p>${hardwareCards(t.lines.map((l) => ({ key: l.key, item: l.item })))}` : ''}
     <h2>Not included</h2><ul>${notIncluded.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     <h2>Tools</h2>
     <div class="tablewrap"><table class="tbl"><thead><tr><th>Tool</th><th>Why</th><th>Instead</th><th>Rent or borrow</th></tr></thead><tbody>
@@ -462,7 +464,7 @@ function screenBuild() {
       ${st.links ? `<ul>${st.links.map((l) => `<li>${link(l.u, l.t)}</li>`).join('')}</ul>` : ''}
       ${st.parts.length || st.hardware.length || st.tools.length ? `<div class="kit">
         ${st.parts.length ? `<div><h3>Parts</h3><ul class="qty">${st.parts.map((x) => `<li><span class="q">${esc(x.qty)}×</span> <strong>${esc(x.label)}</strong> ${esc(x.name)} — ${esc(fmtFtIn(x.len))}</li>`).join('')}</ul></div>` : ''}
-        ${st.hardware.length ? `<div><h3>Hardware</h3><ul class="qty">${st.hardware.map((h) => `<li><span class="q">${esc(h.qty)}</span> ${esc(hwName(h.key))}</li>`).join('')}</ul></div>` : ''}
+        ${st.hardware.length ? `<div><h3>Hardware</h3><ul class="qty">${st.hardware.map((h) => `<li><span class="q">${esc(h.qty)}</span> ${esc(hwName(h.key))}</li>`).join('')}</ul>${hardwareCards(st.hardware.map((h) => ({ key: h.key, qty: `${h.qty}` })))}</div>` : ''}
         ${st.tools.length ? `<div><h3>Tools</h3><ul>${st.tools.map((k) => `<li>${esc(TOOLS[k] ? TOOLS[k].name : k)}</li>`).join('')}</ul></div>` : ''}
       </div>` : ''}
       <label class="check big gate"><input type="checkbox" data-buildcheck="${esc(st.id)}" ${ck ? 'checked' : ''}> ${esc(st.check)}</label>
@@ -571,6 +573,9 @@ function screenPrint(sub) {
       <tr><td>Sales tax (${p.v.taxRate}%, ESTIMATE)</td><td class="num">${esc(money(t.tax))}</td></tr>
       <tr class="grand"><td>Total, parts only</td><td class="num">${esc(money(t.total))}</td></tr></tbody></table>
     <p>Prices from Lowe's Murfreesboro on the date each was checked, unless a line says otherwise. Prices change. Labor is not included.</p>
+    <h2>What the hardware looks like</h2>
+    <p>Drawings, not photos and not to scale. The item on the shelf may look a little different: match the item number.</p>
+    ${hardwareCards(t.lines.map((l) => ({ key: l.key, item: l.item })))}
   </section>`;
   const toolsSec = tools.length ? `<section class="psheet">${head('tools')}
     <table class="tbl ptable"><thead><tr><th>Have</th><th>Tool</th><th>What it is for</th></tr></thead><tbody>${tools.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.name)}</strong></td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table></section>` : '';
@@ -601,9 +606,9 @@ function screenPrint(sub) {
       ${icons.length ? `<p class="picons">${icons.map(esc).join(' · ')}</p>` : ''}</div>${stepKeymap(st, p)}</div>
       ${need ? `<div class="youneed"><h3>You need</h3>
         ${st.id === 'cut' ? `<p><strong>Pieces:</strong> every piece in the cut list${secNo('cuts') ? ` (Section ${secNo('cuts')})` : ''}, ${p.parts.reduce((t, x) => t + x.qty, 0)} pieces in all.</p>` : st.parts.length ? `<table class="tbl ptable needtable"><thead><tr><th>Got</th><th>Label</th><th>Piece</th><th>Qty</th><th>Length</th></tr></thead><tbody>${st.parts.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.label)}</strong></td><td>${esc(x.name)}</td><td class="num">${esc(x.qty)}</td><td class="num">${esc(fmtFtIn(x.len))}</td></tr>`).join('')}</tbody></table>` : ''}
-        ${st.hardware.length ? `<p><strong>Hardware:</strong> ${st.hardware.map((h) => `${esc(h.qty)} ${esc(hwName(h.key))}`).join('; ')}</p>` : ''}
+        ${st.hardware.length ? `<p><strong>Hardware:</strong> ${st.hardware.map((h) => `${esc(h.qty)} ${esc(hwName(h.key))}`).join('; ')}</p>${hardwareCards(st.hardware.map((h) => ({ key: h.key, qty: `${h.qty}` })))}` : ''}
         ${st.tools.length ? `<p><strong>Tools:</strong> ${st.tools.map((k) => esc(TOOLS[k] ? TOOLS[k].name : k)).join(', ')}</p>` : ''}</div>` : ''}
-      <div class="ppic ${/framewrap|steppic-wrap|spindlepic/.test(stepPicture(st, p)) ? 'wide' : ''}">${stepPicture(st, p, { noKey: true })}</div>
+      <div class="ppic ${/framewrap|steppic-wrap|spindlepic|joinfig/.test(stepPicture(st, p)) ? 'wide' : ''}">${stepPicture(st, p, { noKey: true })}</div>
       <h3 class="howhead">How to do it</h3>
       <ol class="words">${st.words.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
       ${stepTable(st)}

@@ -359,3 +359,16 @@ fieldset { min-width: 0; }
 .flegend li { white-space: nowrap; }
 .printing .ppic.wide .spindlepic { max-height: 3.6in; } .ppic .spindlepic { max-width: 560px; }
 .spindlepic text { font-size: 15px; font-weight: 700; }
+/* Hardware pictures */
+.hwgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
+.hwcard { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: .4rem; background: var(--bg); }
+.hwcard .isopic { border: none; }
+.hwcard figcaption { font-size: .95em; }
+.hwqty { font-weight: 700; color: var(--primary); }
+.joinfig .isopic { max-width: 560px; }
+@media print {
+  .printing .hwgrid { grid-template-columns: 1fr 1fr; }
+  .printing .hwcard { break-inside: avoid; }
+  .printing .hwcard .isopic { max-height: 1.9in; }
+  .printing .joinfig .isopic { max-height: 3in; }
+}

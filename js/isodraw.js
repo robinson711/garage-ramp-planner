@@ -30,7 +30,7 @@ export const PART_COLORS = {
  * axis 'y': profile points are [x, z], pushed from y0 to y1. axis 'x': profile points are [y, z], pushed from x0 to x1.
  */
 function prism(axis, prof, a0, a1, color, tag) {
-  const to3 = (p, a) => (axis === 'y' ? [p[0], a, p[1]] : [a, p[0], p[1]]);
+  const to3 = (p, a) => (axis === 'y' ? [p[0], a, p[1]] : axis === 'z' ? [p[0], p[1], a] : [a, p[0], p[1]]);
   const v0 = prof.map((p) => to3(p, a0)), v1 = prof.map((p) => to3(p, a1));
   const faces = [v0.slice().reverse(), v1];
   for (let i = 0; i < prof.length; i++) {
@@ -355,3 +355,5 @@ export function overviewIso(plan) {
   const { svg } = render(solids, extras, callouts, { label: 'The whole ramp, finished', maxH: 440, side: 200 });
   return `<figure class="isofig">${svg}<figcaption>The finished ramp, seen from the garage door side. You walk out of the house door onto ${esc(segs[0].id)}, then down each part in order: ${segs.filter((s) => s.kind !== 'floor').map((s) => s.id).join(' → ')}. Handrails and curbs are left out so the shape is easy to see.</figcaption></figure>`;
 }
+
+export { prism, box, render };

@@ -3,6 +3,7 @@ import { corners, fmtFtIn, fmtIn } from './geometry.js';
 import { boundsOf } from './ramp.js';
 import { runPlan, runSide, landingPlan, landingSide, frameLegend } from './framedraw.js';
 import { runIso, landingIso } from './isodraw.js';
+import { joinBeamPost, joinHanger, joinRail } from './hardwaredraw.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poly = (pts, attrs) => `<polygon points="${pts.map((p) => p.map((n) => n.toFixed(2)).join(',')).join(' ')}" ${attrs}/>`;
@@ -230,6 +231,8 @@ export function stepPicture(st, plan, opts = {}) {
           <section class="figblock"><h3 class="fighead"><span class="fignum">Picture 3</span> From the side, with heights</h3>
             <p class="howto">You are standing beside it. Every height is measured straight up from the floor. The red dashed line is where the top of the handrail will be.${isRun ? ' The heights are drawn stretched taller than real so they are easy to read.' : ''}</p>
             ${isRun ? runSide(g, plan.v.handrailHeight) : landingSide(g, plan.v.handrailHeight)}</section>
+          ${(!isRun && g.hasBeams) || (isRun && (g.lines.some((l) => l.type === 'beam') || g.hangTop)) ? `<section class="figblock"><h3 class="fighead"><span class="fignum">Picture 4</span> Close-up: how the pieces join</h3>
+            ${(!isRun && g.hasBeams) || (isRun && g.lines.some((l) => l.type === 'beam')) ? joinBeamPost() : ''}${isRun && g.hangTop ? joinHanger() : ''}</section>` : ''}
         </div>`;
       }
       return `<div class="steppic-wrap">${topView(plan, { highlight: hl, showCar: false, bad: new Set() }).replace(`data-seg="${st.picture.seg}"`, `data-seg="${st.picture.seg}" class="hl"`)}${k === 'runFrame' ? sideDetail() : landingDetail()}</div>`;
@@ -264,7 +267,7 @@ export function stepPicture(st, plan, opts = {}) {
       </svg>`;
     }
     case 'curb': return icon(`<rect x="40" y="160" width="320" height="20" fill="var(--landing)" stroke="var(--ink)"/><rect x="40" y="110" width="12" height="50" fill="var(--run)" stroke="var(--ink)"/><rect x="348" y="110" width="12" height="50" fill="var(--run)" stroke="var(--ink)"/><circle cx="200" cy="145" r="15" fill="none" stroke="var(--measure)" stroke-width="3"/><text x="200" y="100" class="lbl" text-anchor="middle">4 in ball cannot roll off</text>`, 'Curbs');
-    case 'handrail': return icon(`<rect x="40" y="200" width="320" height="16" fill="var(--landing)" stroke="var(--ink)"/><rect x="60" y="60" width="18" height="140" fill="var(--landing)" stroke="var(--ink)"/><rect x="322" y="60" width="18" height="140" fill="var(--landing)" stroke="var(--ink)"/><line x1="40" y1="78" x2="360" y2="78" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/><line x1="200" y1="82" x2="200" y2="198" stroke="var(--measure)" stroke-width="3"/><text x="208" y="140" class="lbl" fill="var(--measure)">${esc(fmtIn(plan.v.handrailHeight))}</text><text x="200" y="40" class="lbl" text-anchor="middle">round rail, 1-1/2 in from post</text>`, 'Handrails');
+    case 'handrail': return joinRail();
     case 'grip': return icon(`<rect x="40" y="60" width="320" height="140" fill="var(--landing)" stroke="var(--ink)"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="50" y="${75 + i * 26}" width="300" height="10" fill="var(--ink)"/>`).join('')}<text x="200" y="240" class="lbl" text-anchor="middle">grip strip every foot</text>`, 'Grip strips');
     case 'inspect': return icon(`<rect x="110" y="20" width="180" height="220" rx="10" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M130 ${60 + i * 30} l10 10 l20 -20" stroke="var(--good)" stroke-width="5" fill="none"/><line x1="170" y1="${62 + i * 30}" x2="270" y2="${62 + i * 30}" stroke="var(--muted)" stroke-width="4"/>`).join('')}`, 'Checklist');
     case 'ptCheck': return icon(`<rect x="20" y="150" width="360" height="70" fill="var(--floor)" stroke="var(--wall)" stroke-width="3"/><rect x="60" y="165" width="200" height="34" fill="none" stroke="var(--bad)" stroke-width="3"/><text x="160" y="188" class="lbl small" text-anchor="middle" fill="var(--bad)">POST-TENSIONED / DO NOT CUT</text><text x="200" y="110" class="lbl big" text-anchor="middle">LOOK FOR STAMPS</text><text x="200" y="250" class="lbl" text-anchor="middle">if in doubt — do not drill</text>`, 'Post-tension check');

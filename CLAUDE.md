@@ -45,5 +45,5 @@ A static site, published with GitHub Pages from `main`, root folder. There is no
 - `js/materials.js`: framing parts, cut packing (1/8 in kerf) and prices.
 - `js/plan.js`: `computePlan()`, which produces everything the site shows, plus `compareAll()`.
 - `js/steps.js`: build guides. `js/content.js`: sources, rules, glossary and used listings.
-- `js/draw.js`: SVG drawings. `js/isodraw.js`: 3D (isometric) SVG pictures with lettered callouts, for one landing, one run and the whole ramp. `js/framedraw.js`: dimensioned framing drawings (from above and from the side) for each run and landing, built from `plan.geom`. `js/view3d.js`: the 3D view. `js/scan.js`: in-browser scan reader.
+- `js/draw.js`: SVG drawings. `js/hardwaredraw.js`: 3D pictures of each hardware item (shopping list, Shop screen, each step) and close-ups of how pieces join. `js/isodraw.js`: 3D (isometric) SVG pictures with lettered callouts, for one landing, one run and the whole ramp. `js/framedraw.js`: dimensioned framing drawings (from above and from the side) for each run and landing, built from `plan.geom`. `js/view3d.js`: the 3D view. `js/scan.js`: in-browser scan reader.
 - `js/app.js`: the 8-screen interface. State is kept in localStorage under `grp-state-v1`.
