@@ -282,3 +282,21 @@ test('one source of truth: changing the rise changes the ramp, parts and cost', 
   assert.notEqual(a.access.totalRun, b.access.totalRun);
   assert.notEqual(a.money.total, b.money.total);
 });
+
+test('spindle railing: gaps under 4 in, parts priced as unknown, build step added, fit unchanged', () => {
+  const base = computePlan(project, prices, { ...defaultState(project) });
+  const p = computePlan(project, prices, { ...defaultState(project), railing: 'spindle' });
+  const sb = p.parts.filter((x) => /-SB$/.test(x.label));
+  assert.ok(sb.length > 0);
+  for (const s of sb) {
+    const tr = p.parts.find((x) => x.label === s.label.replace(/-SB$/, '-TR'));
+    const per = Number(s.name.match(/(\d+) per space/)[1]);
+    assert.ok((tr.len - per * 1.25) / (per + 1) < 4, s.label);
+  }
+  const keys = p.money.lines.map((l) => l.key);
+  assert.ok(keys.includes('2x4x8') && keys.includes('baluster'));
+  assert.ok(p.money.lines.find((l) => l.key === 'baluster').unknown);
+  assert.equal(p.problems.filter((x) => x.severity === 'bad').length, base.problems.filter((x) => x.severity === 'bad').length);
+  assert.ok(rampSteps(p, 'wood').some((st) => st.id === 'spindles'));
+  assert.ok(!rampSteps(base, 'wood').some((st) => st.id === 'spindles'));
+});

@@ -1,5 +1,6 @@
 import { fmtFtIn, fmtIn } from './geometry.js';
 import { boundsOf } from './ramp.js';
+import { SPINDLE } from './materials.js';
 // Step-by-step build guides, generated from the same parts list as the cut list and shopping list.
 
 export const TOOLS = {
@@ -108,7 +109,7 @@ export function rampSteps(plan, deckLabel) {
       S.push(step({ id: 'frame-' + s.id, title: `Build the ${s.label.toLowerCase()} (${s.id})`, picture: { kind: 'landingFrame', seg: s.id },
         words: [
           `Build the joist box on the floor first. Stand the two rim joists (${s.id}-R, ${L(g.dy)} long) on edge, ${L(g.dx)} apart outside to outside.`,
-          `Put the ${g.nJ} joists (${s.id}-J, ${L(g.dx)} long) between the rims. Measured from one end of the rim, the near edge of each joist sits at ${joistPos.join(', ')} (the first and last joists are flush with the rim ends). Mark these on both rims first.`,
+          `Put the ${g.nJ} joists (${s.id}-J, ${L(g.dx - 3)} long) between the rims, so the box measures ${L(g.dx)} outside to outside. Measured from one end of the rim, the near edge of each joist sits at ${joistPos.join(', ')} (the first and last joists are flush with the rim ends). Mark these on both rims first.`,
           'Drive 2 structural screws through the rim into the end of every joist. Measure both diagonals of the box: when they match, the box is square.',
           `Mark each post ${L(g.beamTop)} up from its bottom end. That mark is the TOP of the beam. Every post is ${L(g.fullPost)} long.`,
           `There ${g.nLines === 1 ? 'is 1 beam line' : `are ${g.nLines} beam lines`}, at ${linePos.join(', ')} from the ${g.isTop ? 'house wall' : 'end of the joists'}. Each line has one post at each side of the box, just outside the outer joists.`,
@@ -179,6 +180,35 @@ export function rampSteps(plan, deckLabel) {
     tools: ['drill', 'clamps', 'tape'], safety: ['eyes'],
     check: 'Every open edge has a curb, and none of them moves when you kick it.' }));
 
+  const spindleParts = plan.parts.filter((p) => /-SB$/.test(p.label));
+  if (spindleParts.length) {
+    const spRows = spindleParts.map((sb) => {
+      const seg = sb.label.slice(0, -3);
+      const tr = plan.parts.find((p) => p.label === seg + '-TR');
+      const per = Number((sb.name.match(/(\d+) per space/) || [])[1]) || 0;
+      const gap = per ? (tr.len - per * SPINDLE.width) / (per + 1) : 0;
+      return [seg, String(tr.qty), L(tr.len), String(per), `about ${fmtIn(Math.round(gap * 8) / 8)}`];
+    });
+    S.push(step({ id: 'spindles', title: 'Build the spindle railing', picture: { kind: 'spindle' },
+      goal: `Fill every open side between the posts with a wood railing: a 2x4 rail near the deck, a 2x4 rail ${SPINDLE.top} in up, and 2x2 spindles less than 4 in apart. It keeps a foot, cane or walker leg from going over the edge. The round handrail still goes on in the next step: it is the part people hold.`,
+      words: [
+        `On each post, on the side facing the space you are filling, make two marks measured straight up from the deck surface right beside the post: ${SPINDLE.bottom} in (the BOTTOM of the bottom rail) and ${SPINDLE.top} in (the TOP of the top rail).`,
+        'Measure each space between two posts at the lower mark and at the upper mark. Cut a bottom rail (…-BR) and a top rail (…-TR) to fit each space snugly. The table gives the planned length; your tape wins.',
+        `On a ramp run the rails slope with the ramp. Cut both rail ends at ${angle.toFixed(1)}° from square so they sit tight against the posts.`,
+        'Stand each rail on edge between the posts, its outside face flush with the outside face of the posts. Clamp it on the marks. Drill pilot holes, then drive 2 structural screws at an angle through each rail end into the post.',
+        `Cut the spindles (…-SB) ${L(SPINDLE.top - SPINDLE.bottom)} long. On a ramp run cut both ends at ${angle.toFixed(1)}° so each spindle stands straight up (plumb) when its ends are in line with the sloped rails.`,
+        'Cut a spacer block as wide as the gap in the table. Start at one post: hold the spacer against the post, set the first spindle against it on the INSIDE face of both rails (the deck side), its top flush with the top of the top rail. With the rails flush to the outside of the posts, the rails and spindles together are thinner than a post, so the railing stays inside the line of the posts: it takes no room from the walkway or the car.',
+        'Check the spindle is plumb with a level, then drill 2 pilot holes at each end (about 3/4 in from the ends) and drive 2 deck screws into each rail. Move the spacer and repeat across the space.',
+        'At the end of each space the last gap should match the spacer within about 1/4 in. If not, loosen the last few and spread the difference.',
+        'Treated wood: brush preservative on every cut end before you screw it on.',
+      ],
+      table: { head: ['Part', 'Spaces between posts', 'Rail length (planned)', 'Spindles per space', 'Gap between spindles'], rows: spRows },
+      parts: plan.parts.filter((p) => /-(TR|BR|SB)$/.test(p.label)).map(ref),
+      hardware: [{ key: 'grk', qty: '2 at each end of each rail' }, { key: 'deckScrew', qty: '2 at each end of each spindle' }],
+      tools: ['circ', 'square', 'drill', 'level', 'clamps', 'tape', 'brush'], safety: ['eyes', 'ears'],
+      check: 'A 4 in block will not pass through any gap: between spindles, between a spindle and a post, or under the bottom rail. Every spindle is plumb and every rail is tight.' }));
+  }
+
   S.push(step({ id: 'rails', title: 'Put up the handrails', picture: { kind: 'handrail' },
     words: [
       `On every post, measure ${fmtIn(v.handrailHeight)} straight up from the deck surface right beside the post. Mark it. That mark is the TOP of the rail.`,
@@ -222,6 +252,27 @@ export function rampSteps(plan, deckLabel) {
   S.push(step({ id: 'upkeep', title: 'Upkeep', picture: { kind: 'upkeep' },
     words: ['Every month: look for loose screws and wobbly rails, and tighten them.', 'Every year: re-tighten every bolt, and replace worn grip strip.', 'Keep the ramp clear of clutter, and wipe up water the car drips near it.'],
     tools: ['drill', 'socket'], check: 'Upkeep dates are on the calendar.' }));
+  // One plain sentence per step: what this step is for, shown at the top of each step.
+  const GOALS = {
+    plan: 'Get the go-ahead and the numbers right before you spend money or cut wood.',
+    remove: 'Clear the space at the house door and check the one height every other number depends on.',
+    floor: 'Draw the outline of every ramp part on the garage floor, full size, so you can see exactly where everything goes before you build.',
+    cut: 'Cut every piece of wood for the frame at once, and write its label on it, so each later step is just "find the pieces and put them together".',
+    deck: 'Screw the deck boards (the walking surface) across the top of the whole frame.',
+    curbs: 'Put a low edge along every open side so a cane tip or walker foot cannot slide off.',
+    rails: 'Add the handrails people hold onto, on both sides, from the top to the bottom.',
+    grip: 'Make the surface non-slip, smooth out the bottom edge, and light the ramp.',
+    inspect: 'Check the finished ramp against the safety rules before anyone uses it.',
+    upkeep: 'Keep the ramp safe over the years.',
+  };
+  for (const st of S) {
+    if (GOALS[st.id]) st.goal = GOALS[st.id];
+    else if (st.id.startsWith('frame-')) {
+      const g = G(st.id.slice(6));
+      if (g && g.kind === 'landing') st.goal = `Build ${g.label.toLowerCase()} (${g.id}): a flat, level box of joists sitting on two beams, held up by four posts. ${g.isTop ? `It sits against the house wall and its deck ends level with the door threshold, ${fmtIn(g.z)} above the floor.` : `This is a flat resting spot where the ramp turns. Its deck is ${fmtIn(g.z)} above the floor.`}`;
+      else if (g) st.goal = `Build ${g.label.toLowerCase()} (${g.id}): joists that slope down from ${fmtIn(g.zTop)} to ${fmtIn(g.zBot)} above the floor, held up by posts${g.lines.some((l) => l.type === 'beam') ? ' and a beam' : ''}${g.sFlat != null ? ', ending in thin tapered pieces that meet the floor' : ''}.`;
+    }
+  }
   return S;
 }
 

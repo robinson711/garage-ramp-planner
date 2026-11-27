@@ -403,6 +403,30 @@
       "url": "https://www.lowes.com/search?searchTerm=10+x+3+in+deck+screws",
       "date": "2026-11-27",
       "source": "Price not read. Search Lowe's or ask the store."
+    },
+    "2x4x8": {
+      "name": "Severe Weather 2x4x8 #2 Prime SYP pressure treated (Above Ground)",
+      "item": "196087",
+      "model": "11629",
+      "price": 0,
+      "unknown": true,
+      "unit": "each",
+      "url": "https://www.lowes.com/pd/Severe-Weather-2-in-x-4-in-x-8-ft-2-Prime-Pressure-Treated-Lumber/5013086073",
+      "date": "2026-11-27",
+      "warn": "Lowe's does not show this price online without picking a store (checked 2026-11-27). Type the Murfreesboro store price on the Shop screen.",
+      "source": "Product page read 2026-11-27: item number shown, price not shown online."
+    },
+    "baluster": {
+      "name": "Severe Weather 2 in x 36 in pressure-treated square deck baluster (spindle)",
+      "item": "488978",
+      "model": "P36A2ET15EL",
+      "price": 0,
+      "unknown": true,
+      "unit": "each",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-2-in-x-36-in-Actual-1-31-in-x-1-31-in-x-35-75-in-Pressure-Treated-Brown-Deck-Baluster/50279739",
+      "date": "2026-11-27",
+      "warn": "Lowe's does not show this price online without picking a store (checked 2026-11-27). Type the Murfreesboro store price on the Shop screen. The page does not say if it is sold one at a time or in a pack: check at the store.",
+      "source": "Product page read 2026-11-27: item number shown, price not shown online."
     }
   }
 }

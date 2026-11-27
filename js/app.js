@@ -1,8 +1,10 @@
 // The website: an 8-screen guided flow. All numbers come from data/project.json and data/prices.json,
 // through computePlan() in plan.js. Progress is saved in this browser only.
 import { computePlan, compareAll, defaultState, valuesFor, unconfirmed, bestCarSpot, DEFAULT_CAR, RAMP_SHAPES, SLOPES, slopeLabel, accessFor } from './plan.js';
-import { rampProblems } from './ramp.js';
-import { topView, measurePicture, profile, boardSvg, stepPicture } from './draw.js';
+import { rampProblems, boundsOf } from './ramp.js';
+import { topView, measurePicture, profile, boardSvg, stepPicture, stepKeymap } from './draw.js';
+import { overviewIso, landingIso } from './isodraw.js';
+import { frameLegend } from './framedraw.js';
 import { rampSteps, liftSteps, alumSteps, TOOLS } from './steps.js';
 import { DECKING, STOCK } from './materials.js';
 import { fmtFtIn, fmtIn, parseLength } from './geometry.js';
@@ -236,7 +238,8 @@ function screenGarage() {
     ${state.option !== 'lift' ? `<fieldset class="choices small"><legend>Ramp details</legend>
       <label>Shape <select data-set="rampShape">${Object.entries(RAMP_SHAPES).map(([k, s]) => `<option value="${k}" ${state.rampShape === k ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label>Slope <select data-set="slope">${SLOPES.map((n) => `<option value="${n}" ${state.slope === n ? 'selected' : ''}>${esc(slopeLabel(n, valuesFor(project, state)))}</option>`).join('')}</select></label>
-      ${state.option === 'ramp' ? `<label>Framing lumber <select data-set="framing"><option value="treated" ${(state.framing || 'treated') === 'treated' ? 'selected' : ''}>Pressure-treated</option><option value="untreated" ${state.framing === 'untreated' ? 'selected' : ''}>Untreated (protected indoor area)</option></select></label>` : ''}
+      ${state.option === 'ramp' ? `<label>Framing lumber <select data-set="framing"><option value="treated" ${(state.framing || 'treated') === 'treated' ? 'selected' : ''}>Pressure-treated</option><option value="untreated" ${state.framing === 'untreated' ? 'selected' : ''}>Untreated (protected indoor area)</option></select></label>
+      <label>Railing <select data-set="railing"><option value="round" ${(state.railing || 'round') === 'round' ? 'selected' : ''}>Round metal handrail only</option><option value="spindle" ${state.railing === 'spindle' ? 'selected' : ''}>Wood spindles plus the round handrail</option></select></label>` : ''}
       ${state.option === 'ramp' ? `<label>Deck boards <select data-set="deck"><option value="wood" ${state.deck === 'wood' ? 'selected' : ''}>Treated wood</option><option value="trex" ${state.deck === 'trex' ? 'selected' : ''}>Trex composite</option><option value="untreated" ${state.deck === 'untreated' ? 'selected' : ''}>Untreated 2x6, laid flat (indoor)</option></select></label>` : ''}
     </fieldset>` : ''}
     <div class="garage">
@@ -478,28 +481,87 @@ function screenPrint(sub) {
   const { locked } = lockInfo();
   const hasCuts = state.option === 'ramp';
   const name = OPTION_NAMES[optionKey()];
-  const detail = state.option === 'lift' ? '' : ` · slope 1:${state.slope} · ${RAMP_SHAPES[state.rampShape] ? RAMP_SHAPES[state.rampShape].name : ''}${state.option === 'ramp' ? ` · ${DECKING[state.deck].label} · ${(state.framing || 'treated') === 'untreated' ? 'untreated framing (near-floor parts treated)' : 'pressure-treated framing'}` : ''}`;
+  const detail = state.option === 'lift' ? '' : ` · slope 1:${state.slope} · ${RAMP_SHAPES[state.rampShape] ? RAMP_SHAPES[state.rampShape].name : ''}${state.option === 'ramp' ? ` · ${DECKING[state.deck].label} · ${(state.framing || 'treated') === 'untreated' ? 'untreated framing (near-floor parts treated)' : 'pressure-treated framing'}${state.railing === 'spindle' ? ' · wood spindle railing' : ''}` : ''}`;
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const stamp = locked ? '<p class="watermark">PREVIEW — MEASUREMENTS NOT CONFIRMED — DO NOT BUY OR CUT FROM THIS</p>' : '';
   const controls = `<div class="noprint printbar">
     <p><a href="#${part === 'materials' ? 'shop' : part === 'cuts' ? 'cut' : 'build'}">← Back</a></p>
-    <p>Choose what to print, then press Print. Use letter paper, portrait.</p>
+    <p>Choose what to print, then press Print. Use letter paper, portrait. To get page numbers, turn on "Headers and footers" in the print box.</p>
     <div class="btnrow">${Object.entries(PRINT_PARTS).filter(([k]) => hasCuts || k !== 'cuts').map(([k, t]) => `<a class="btn ${k === part ? 'on' : ''}" href="#print/${k}" ${k === part ? 'aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>
     <p><button class="btn primary big" data-print="1">🖨 Print ${esc(PRINT_PARTS[part].toLowerCase())}</button></p>
   </div>`;
   if (locked && !previewUnlocked) {
     return `<h1>Print</h1>${controls}${lockBanner('Printing')}<p><button class="btn" data-preview="1">Show a preview anyway (it will be stamped DO NOT BUY OR CUT)</button></p>`;
   }
-  const head = (title) => `<header class="phead"><p class="pname">Garage Ramp Planner · ${esc(name)}${esc(detail)}</p><h1>${esc(title)}</h1><p class="pdate">Printed ${esc(today)}</p>${stamp}</header>`;
-  const warnings = p.warnings.length ? `<h2>Read before you start</h2><ul class="pwarn">${p.warnings.map((w) => `<li>⚠ ${esc(w.msg)}</li>`).join('')}</ul>` : '';
-  const cover = `<section class="psheet">${head('Build packet')}${fitBanner(p)}
-    <p class="lead">Parts total <strong>${esc(money(p.money.total))}</strong> with ${p.v.contingency}% contingency and ${p.v.taxRate}% tax.${p.money.unknownCount ? ` ${p.money.unknownCount} price(s) not known yet.` : ''} Labor is not included.</p>
-    <div class="pplan">${topView(p, { interactive: false, bad: badSet(p) })}</div>
-    ${p.access.type === 'ramp' ? `<h2>Side view</h2>${profile(p)}` : ''}
-    ${warnings}</section>`;
+  const isRamp = p.access.type === 'ramp';
+  const steps = stepsFor(p);
+  // Sections, numbered in the order they print.
+  const SECS = [
+    isRamp && { id: 'glance', title: 'The ramp at a glance' },
+    isRamp && hasCuts && { id: 'parts', title: 'Names of the parts, and how to read the drawings' },
+    { id: 'materials', title: 'Shopping list' },
+    { id: 'tools', title: 'Tools' },
+    hasCuts && { id: 'cuts', title: 'Cut list' },
+    { id: 'steps', title: 'Build steps' },
+    { id: 'pro', title: 'Have a pro check it' },
+  ].filter(Boolean);
+  const secNo = (id) => SECS.findIndex((s) => s.id === id) + 1;
+  const head = (id, title) => `<header class="phead"><p class="pname">Garage Ramp Planner · ${esc(name)}${esc(detail)}</p>${id ? `<p class="secno">Section ${secNo(id)}</p>` : ''}<h1>${esc(title || SECS.find((s) => s.id === id).title)}</h1><p class="pdate">Printed ${esc(today)}</p>${stamp}</header>`;
+  const hwName = (k) => (prices.items[k] ? prices.items[k].name : k);
   const t = p.money;
+
+  const cover = `<section class="psheet pcover">${head(null, 'Build packet')}
+    <p class="lead">${esc(name)}${isRamp ? `: walks up ${esc(fmtIn(p.v.rise))} from the garage floor to the house door at a slope of 1 in every ${state.slope} in.` : '.'}</p>
+    <p class="lead">Parts total <strong>${esc(money(t.total))}</strong> with ${p.v.contingency}% contingency and ${p.v.taxRate}% tax.${t.unknownCount ? ` ${t.unknownCount} price(s) not known yet.` : ''} Labor is not included.</p>
+    <h2>What is in this packet</h2>
+    <ol class="toc-print">${SECS.map((s) => `<li><strong>${esc(s.title)}</strong>${s.id === 'steps' ? `<ol class="toc-steps">${steps.map((st) => `<li>${esc(st.title)}</li>`).join('')}</ol>` : ''}</li>`).join('')}</ol>
+    <h2>How to use it</h2>
+    <ul class="howuse">
+      <li>Read the whole packet once before you buy anything.</li>
+      ${isRamp && hasCuts ? `<li>Learn the part names in Section ${secNo('parts')}. Every step uses them.</li>` : ''}
+      <li>Take the shopping list (Section ${secNo('materials')}) to the store and tick each line as it goes in the cart.</li>
+      ${hasCuts ? `<li>Cut everything from the cut list (Section ${secNo('cuts')}) and write the label on each piece.</li>` : ''}
+      <li>Do the build steps (Section ${secNo('steps')}) in order. Each step starts on a new page, with what the step is for, what you need, pictures, then the numbered instructions. Tick the check at the bottom before you turn the page.</li>
+    </ul>
+    ${fitBanner(p)}</section>`;
+
+  const warnings = p.warnings.length ? `<h2>Read before you start</h2><ul class="pwarn">${p.warnings.map((w) => `<li>⚠ ${esc(w.msg)}</li>`).join('')}</ul>` : '';
+  const glance = isRamp ? `<section class="psheet">${head('glance')}
+    <p>You walk out of the house door onto the top landing, then down each part in order. Each part has a short name (L0, R1 …) that is used everywhere in this packet: on the floor marks, in the cut list and in the steps.</p>
+    ${overviewIso(p)}
+    <table class="tbl ptable segtable"><thead><tr><th>Name</th><th>What it is</th><th>Size</th><th>Deck height</th></tr></thead><tbody>
+    ${p.access.segs.map((sg) => { const b = boundsOf(sg.r); return `<tr><td><strong>${esc(sg.id)}</strong></td><td>${esc(sg.label)}</td><td>${esc(fmtFtIn(b.x1 - b.x0))} × ${esc(fmtFtIn(b.y1 - b.y0))}</td><td>${sg.kind === 'run' ? `${esc(fmtIn(sg.zTop))} down to ${esc(fmtIn(sg.zBot))}` : esc(fmtIn(sg.z || 0))}</td></tr>`; }).join('')}
+    </tbody></table>
+    <h2>From above, in the garage</h2>
+    <div class="pplan">${topView(p, { interactive: false, bad: badSet(p) })}</div>
+    <h2>From the side, unfolded</h2>
+    <p>As if the ramp were pulled out straight: how high the walking surface is along the way.</p>
+    ${profile(p)}
+    ${warnings}</section>` : '';
+
+  const firstLanding = (p.geom || []).find((g) => g.kind === 'landing');
+  const CODES = [['J', 'Joist'], ['R', 'Rim joist'], ['B', 'Beam board (two make one beam)'], ['P', 'Post (P1, P2 … when each pair is a different length)'], ['PM', 'Middle post under a beam'], ['BK', 'Blocking at a post'], ['K', 'Support block under a joist'], ['S', 'Sleeper (flat on the floor)'], ['T', 'Tapered toe piece'], ['SP', 'Splice block'], ['D', 'Deck board'], ['C', 'Curb'], ['TR', 'Top rail of the spindle railing'], ['BR', 'Bottom rail of the spindle railing'], ['SB', 'Spindle (baluster)']];
+  const usedCodes = CODES.filter(([c]) => p.parts.some((x) => new RegExp(`-${c}\\d*$`).test(x.label)));
+  const partsSec = isRamp && hasCuts ? `<section class="psheet">${head('parts')}
+    <p>Every landing and ramp run is built the same basic way: <strong>posts</strong> stand on the floor, <strong>beams</strong> are bolted to the posts, <strong>joists</strong> sit on the beams, and the <strong>deck boards</strong> are screwed across the joists. Here is a landing frame with each part named.</p>
+    ${firstLanding ? landingIso(firstLanding, p.v.handrailHeight) : ''}
+    <h2>Part labels</h2>
+    <p>Every piece you cut gets a label like <strong>R1-J</strong>. The first half says where it goes (R1 = ramp run 1). The second half says what it is (J = joist).</p>
+    <table class="tbl ptable codetable"><thead><tr><th>Ends in</th><th>Means</th></tr></thead><tbody>${usedCodes.map(([c, m]) => `<tr><td><strong>-${esc(c)}</strong></td><td>${esc(m)}</td></tr>`).join('')}</tbody></table>
+    <h2>How to read the drawings</h2>
+    <ul class="howuse">
+      <li><strong>Picture 1 (3D)</strong> in each build step shows what the finished frame looks like. Red circled letters point to the parts; the key under it says what each one is.</li>
+      <li><strong>Picture 2 (from above)</strong> is the frame seen from straight overhead, before the deck goes on. Red lines with a tick at each end are measurements.</li>
+      <li><strong>Picture 3 (from the side)</strong> shows heights. Every height is measured straight up from the floor. The red dashed line is the top of the handrail.</li>
+      <li>Sizes read like a tape measure: <strong>3 ft 6-1/2 in</strong> means 42-1/2 inches.</li>
+      <li>Lumber is smaller than its name: a 2x6 is really 1-1/2 × 5-1/2 in, and a 4x4 is really 3-1/2 × 3-1/2 in.</li>
+    </ul>
+    ${frameLegend(['post', 'beam', 'rim', 'joist', 'gc', 'dim', 'rail'])}
+  </section>` : '';
+
   const tools = toolKeysFor(p).map((k) => TOOLS[k]).filter(Boolean);
-  const materials = `<section class="psheet">${head('Material list')}
+  const materials = `<section class="psheet">${head('materials')}
+    <p>Tick each line as it goes in the cart. "Item #" is the Lowe's item number. Blank prices are not known yet: type the store price on the Shop screen.</p>
     <table class="tbl ptable"><thead><tr><th>Got</th><th>Product</th><th>Item #</th><th>Qty</th><th>Each</th><th>Total</th></tr></thead><tbody>
     ${t.lines.map((l) => `<tr><td class="box">☐</td><td><strong>${esc(l.name)}</strong>${l.estimate ? ' (ESTIMATE)' : ''}${l.unknown ? ' (PRICE NOT KNOWN)' : ''}${l.why ? `<br><small>${esc(l.why)}</small>` : ''}${l.warn ? `<br><small>⚠ ${esc(l.warn)}</small>` : ''}</td><td>${esc(l.item || '—')}</td><td class="num">${esc(l.qty)}</td><td class="num">${l.unknown ? '____' : esc(money(l.unitPrice))}</td><td class="num">${l.unknown ? '____' : esc(money(l.total))}</td></tr>`).join('')}
     </tbody></table>
@@ -509,41 +571,48 @@ function screenPrint(sub) {
       <tr><td>Sales tax (${p.v.taxRate}%, ESTIMATE)</td><td class="num">${esc(money(t.tax))}</td></tr>
       <tr class="grand"><td>Total, parts only</td><td class="num">${esc(money(t.total))}</td></tr></tbody></table>
     <p>Prices from Lowe's Murfreesboro on the date each was checked, unless a line says otherwise. Prices change. Labor is not included.</p>
-    ${tools.length ? `<h2>Tools</h2><table class="tbl ptable"><thead><tr><th>Have</th><th>Tool</th><th>Why</th></tr></thead><tbody>${tools.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.name)}</strong></td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table>` : ''}
   </section>`;
+  const toolsSec = tools.length ? `<section class="psheet">${head('tools')}
+    <table class="tbl ptable"><thead><tr><th>Have</th><th>Tool</th><th>What it is for</th></tr></thead><tbody>${tools.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.name)}</strong></td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table></section>` : '';
+
   let cuts = '';
   if (hasCuts) {
     const byStock = {};
     p.boards.forEach((b, i) => (byStock[b.stock] = byStock[b.stock] || []).push({ b, i }));
     const groups = Object.entries(byStock).map(([stock, list]) => `<h2>${esc(STOCK[stock].label)} <small>(actual ${STOCK[stock].t} x ${STOCK[stock].d} in)</small></h2>
       ${sameBoards(list).map(({ b, nums }) => `<figure class="boardfig"><figcaption>☐ <strong>${nums.length > 1 ? `${nums.length} boards cut the same (boards ${nums.join(', ')})` : `Board ${nums[0]}`}</strong>: ${esc(fmtFtIn(b.length))} long, ${b.cuts.length} cut${b.cuts.length > 1 ? 's' : ''} each: ${b.cuts.map((c) => `${esc(c.label)} ${esc(fmtFtIn(c.len))}`).join(', ')}. Scrap ${esc(fmtIn(b.waste))}.</figcaption>${boardSvg(b, nums[0])}</figure>`).join('')}`).join('');
-    cuts = `<section class="psheet">${head('Cut list')}
-      <p>${p.boards.length} boards. Cut the pieces on each board left to right. Every cut allows 1/8 in for the saw blade. Write the label on each piece as you cut it.</p>
+    cuts = `<section class="psheet">${head('cuts')}
+      <p>${p.boards.length} boards. Each picture is one board as you buy it: cut the pieces left to right. Every cut allows 1/8 in for the saw blade. Write the label on each piece as you cut it (see Section ${secNo('parts') || ''} for what the labels mean).</p>
       ${groups}
-      <h2>All parts</h2><table class="tbl ptable"><thead><tr><th>Done</th><th>Label</th><th>Part</th><th>Qty</th><th>Length</th><th>From</th></tr></thead><tbody>
+      <h2>Every piece, by label</h2><table class="tbl ptable"><thead><tr><th>Done</th><th>Label</th><th>Part</th><th>Qty</th><th>Length</th><th>Cut from</th></tr></thead><tbody>
       ${p.parts.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.label)}</strong></td><td>${esc(x.name)}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</td><td class="num">${esc(x.qty)}</td><td class="num">${esc(fmtFtIn(x.len))}</td><td>${esc(STOCK[x.stock] ? STOCK[x.stock].label : x.stock)}${x.taper ? ' — tapered: rip from ' + esc(fmtIn(x.taper[0])) + ' to ' + esc(fmtIn(x.taper[1])) : ''}</td></tr>`).join('')}
       </tbody></table></section>`;
   }
-  const hwName = (k) => (prices.items[k] ? prices.items[k].name : k);
-  const steps = stepsFor(p);
-  const instructions = `<section class="psheet">${head('Instructions')}
-    <p>${steps.length} steps. Do them in order. Tick each check before you move on.</p>
-    ${steps.map((st, i) => `<article class="pstep">
-      <h2>Step ${i + 1} of ${steps.length}: ${esc(st.title)}</h2>
-      <p class="picons">${[st.twoPeople ? '👥 Two people' : '', ...st.safety.map((s) => '⚠ ' + (SAFETY[s] || s)), st.permit ? '📋 Permit: ask the county' : '', st.electrician ? '⚡ Licensed electrician' : ''].filter(Boolean).map(esc).join(' · ')}</p>
-      <div class="ppic ${/framewrap|steppic-wrap/.test(stepPicture(st, p)) ? 'wide' : ''}">${stepPicture(st, p)}</div>
+
+  const instructions = `<section class="psheet">${head('steps')}
+    <p>${steps.length} steps. Do them in order. Each one starts on a new page: what the step is for, what you need, pictures, then the numbered instructions. Tick the check at the bottom before you move on.</p>
+    <ol class="toc-steps big">${steps.map((st) => `<li>${esc(st.title)}</li>`).join('')}</ol></section>
+    ${steps.map((st, i) => {
+      const icons = [st.twoPeople ? '👥 Two people' : '', ...st.safety.map((s) => '⚠ ' + (SAFETY[s] || s)), st.permit ? '📋 Permit: ask the county' : '', st.electrician ? '⚡ Licensed electrician' : ''].filter(Boolean);
+      const need = st.parts.length || st.hardware.length || st.tools.length;
+      return `<article class="pstep">
+      <header class="stephead"><p class="stepno">Step ${i + 1} <span>of ${steps.length}</span></p><h2>${esc(st.title)}</h2></header>
+      <div class="steptop"><div>${st.goal ? `<p class="goal"><strong>What this step does:</strong> ${esc(st.goal)}</p>` : ''}
+      ${icons.length ? `<p class="picons">${icons.map(esc).join(' · ')}</p>` : ''}</div>${stepKeymap(st, p)}</div>
+      ${need ? `<div class="youneed"><h3>You need</h3>
+        ${st.id === 'cut' ? `<p><strong>Pieces:</strong> every piece in the cut list${secNo('cuts') ? ` (Section ${secNo('cuts')})` : ''}, ${p.parts.reduce((t, x) => t + x.qty, 0)} pieces in all.</p>` : st.parts.length ? `<table class="tbl ptable needtable"><thead><tr><th>Got</th><th>Label</th><th>Piece</th><th>Qty</th><th>Length</th></tr></thead><tbody>${st.parts.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.label)}</strong></td><td>${esc(x.name)}</td><td class="num">${esc(x.qty)}</td><td class="num">${esc(fmtFtIn(x.len))}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${st.hardware.length ? `<p><strong>Hardware:</strong> ${st.hardware.map((h) => `${esc(h.qty)} ${esc(hwName(h.key))}`).join('; ')}</p>` : ''}
+        ${st.tools.length ? `<p><strong>Tools:</strong> ${st.tools.map((k) => esc(TOOLS[k] ? TOOLS[k].name : k)).join(', ')}</p>` : ''}</div>` : ''}
+      <div class="ppic ${/framewrap|steppic-wrap|spindlepic/.test(stepPicture(st, p)) ? 'wide' : ''}">${stepPicture(st, p, { noKey: true })}</div>
+      <h3 class="howhead">How to do it</h3>
       <ol class="words">${st.words.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
       ${stepTable(st)}
       ${st.list ? `<ul class="plist">${st.list.map((x) => `<li>☐ ${esc(x)}</li>`).join('')}</ul>` : ''}
       ${st.links ? `<p><small>${st.links.map((l) => `${esc(l.t)}: ${esc(l.u)}`).join('<br>')}</small></p>` : ''}
-      ${st.parts.length ? `<p><strong>Parts:</strong> ${st.parts.map((x) => `${esc(x.qty)}× ${esc(x.label)} ${esc(x.name)} (${esc(fmtFtIn(x.len))})`).join('; ')}</p>` : ''}
-      ${st.hardware.length ? `<p><strong>Hardware:</strong> ${st.hardware.map((h) => `${esc(h.qty)} ${esc(hwName(h.key))}`).join('; ')}</p>` : ''}
-      ${st.tools.length ? `<p><strong>Tools:</strong> ${st.tools.map((k) => esc(TOOLS[k] ? TOOLS[k].name : k)).join(', ')}</p>` : ''}
-      <p class="pcheck">☐ <strong>Check:</strong> ${esc(st.check)}</p>
-    </article>`).join('')}
-    <h2>Have a pro check this</h2><ul>${PRO_CHECK.map((x) => `<li>☐ ${esc(x)}</li>`).join('')}</ul>
-  </section>`;
-  const body = part === 'materials' ? materials : part === 'cuts' ? cuts : part === 'steps' ? instructions : cover + materials + cuts + instructions;
+      <p class="pcheck">☐ <strong>Check before you move on:</strong> ${esc(st.check)}</p>
+    </article>`; }).join('')}`;
+  const pro = `<section class="psheet">${head('pro')}<p>Have a building official or a contractor look at these before anyone uses the ramp.</p><ul class="plist">${PRO_CHECK.map((x) => `<li>☐ ${esc(x)}</li>`).join('')}</ul></section>`;
+  const body = part === 'materials' ? materials + toolsSec : part === 'cuts' ? cuts : part === 'steps' ? (partsSec + instructions) : cover + glance + partsSec + materials + toolsSec + cuts + instructions + pro;
   return `<div class="packet">${controls}${body}</div>`;
 }
 
@@ -672,7 +741,7 @@ function onChange(e) {
   }
   if (d.set) {
     const val = d.set === 'slope' ? Number(t.value) : t.value;
-    set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' || d.set === 'framing' ? {} : { car: null }) }); return;
+    set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' || d.set === 'framing' || d.set === 'railing' ? {} : { car: null }) }); return;
   }
   if (d.doorUsed) { const doors = { ...state.doors, [d.doorUsed]: { ...state.doors[d.doorUsed], used: t.checked } }; set({ doors }); return; }
   if (d.confirm) { set({ confirmed: { ...(state.confirmed || {}), [d.confirm]: t.checked } }); return; }

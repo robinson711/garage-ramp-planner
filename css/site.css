@@ -267,26 +267,48 @@ fieldset { min-width: 0; }
 .framewrap figcaption { font-weight: 700; }
 .keymap { max-width: 320px; }
 .keymap svg { width: 100%; height: auto; }
-.framepic { width: 100%; height: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
-.framepic text { font-size: 15px; fill: var(--ink); }
-.framepic .f-small { font-size: 13px; }
-.framepic .f-lbl { font-size: 16px; font-weight: 800; }
-.framepic .f-dimtxt { font-size: 13px; font-weight: 700; }
+.framepic { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+/* 3D pictures with lettered callouts and their key. */
+.isofig { margin: 0 0 1rem; }
+.isopic { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.isopic .i-call { font-size: 19px; font-weight: 700; fill: #111418; }
+.isopic .i-letter { font-size: 19px; font-weight: 800; fill: #c2185b; }
+.isopic .i-end { font-size: 16px; font-weight: 800; fill: #333a44; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.isopic .i-note { font-size: 16px; fill: #5a4a30; }
+.isofig figcaption { margin: .4rem 0; }
+.isokey { border-collapse: collapse; width: 100%; }
+.isokey td { vertical-align: top; padding: .3rem .4rem; border-top: 1px solid var(--line); }
+.isokey .kl, .isokey .ks { width: 2.2rem; }
+.kletter { display: inline-flex; align-items: center; justify-content: center; min-width: 1.8rem; height: 1.8rem; padding: 0 .2rem; border: 2px solid #c2185b; border-radius: 1rem; color: #c2185b; font-weight: 800; }
+.swatch { display: inline-block; width: 1.3rem; height: 1.3rem; border: 1px solid #2b2f36; vertical-align: middle; }
+.klabels { color: var(--muted); font-weight: 600; }
+.flegend { list-style: none; padding: 0; margin: .4rem 0 .8rem; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+.flegend li { display: flex; align-items: center; gap: .4rem; }
+.howto { background: var(--info-bg); border-left: 5px solid var(--info); padding: .5rem .8rem; margin: .4rem 0 .8rem; }
+.framepic text { font-size: 18px; fill: #111418; }
+.framepic .f-small { font-size: 16px; }
+.framepic .f-lbl { font-size: 19px; font-weight: 800; }
+.framepic .f-dimtxt { font-size: 16px; font-weight: 700; }
+.framepic .f-tag { font-size: 17px; font-weight: 700; font-style: italic; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .framepic .dim line { stroke: var(--measure); stroke-width: 1.5; }
-.framepic .dim text { fill: var(--measure); font-size: 14px; font-weight: 700; }
+.framepic .dim text { fill: #c2185b; font-size: 17px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
 .f-deck { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.f-joist, .f-rim { fill: var(--run); stroke: var(--ink); stroke-width: .8; }
-.f-toe { fill: var(--landing); stroke: var(--ink); stroke-width: .8; }
-.f-beam { fill: var(--landing); stroke: var(--ink); stroke-width: 1.2; opacity: .85; }
-.f-block { fill: #8a8f98; stroke: var(--ink); }
-.f-post, .f-postside { fill: #5b6470; stroke: var(--ink); }
-.f-post.mid { fill: #9aa3ad; }
-.f-floor { stroke: var(--wall); stroke-width: 4; }
-.f-surface { stroke: var(--ink); stroke-width: 3; }
-.f-surfacebox { fill: var(--ink); }
-.f-joistside { fill: var(--run); stroke: var(--ink); opacity: .85; }
-.f-toeside { fill: var(--landing); stroke: var(--ink); }
-.f-rail { stroke: var(--measure); stroke-width: 3; stroke-dasharray: 10 6; }
+/* Same colours as the 3D pictures (PART_COLORS in isodraw.js). */
+.f-joist { fill: #e2c48d; stroke: #2b2f36; stroke-width: .8; }
+.f-rim { fill: #cf9c45; stroke: #2b2f36; stroke-width: .8; }
+.f-toe { fill: #74a46e; stroke: #2b2f36; stroke-width: .8; }
+.f-beam { fill: #b5651d; stroke: #2b2f36; stroke-width: 1.2; opacity: .8; }
+.f-block { fill: #74a46e; stroke: #2b2f36; }
+.f-post, .f-postside { fill: #5f6b78; stroke: #2b2f36; }
+.f-post.mid { fill: #8794a2; }
+.f-house { fill: #d9cbb4; stroke: #8a7a60; }
+.f-ghost { fill: #e3e7eb; stroke: #9aa3ad; stroke-dasharray: 4 3; }
+.f-floor { stroke: #333a44; stroke-width: 4; }
+.f-surface { stroke: #111418; stroke-width: 3; }
+.f-surfacebox { fill: #111418; }
+.f-joistside { fill: #e2c48d; stroke: #2b2f36; }
+.f-toeside { fill: #74a46e; stroke: #2b2f36; }
+.f-rail { stroke: #c2185b; stroke-width: 3; stroke-dasharray: 10 6; }
 .steptable td, .steptable th { font-size: 1rem; }
 .ppic.wide { width: 100%; }
 .ppic:not(.wide) svg { max-width: 360px; }
@@ -298,3 +320,42 @@ fieldset { min-width: 0; }
   .printing .framewrap figure, .printing .steptable { break-inside: avoid; }
 }
 @media screen { .packet .ptable { display: block; overflow-x: auto; } .packet .boardfig svg { max-width: 100%; } }
+
+/* Packet layout: sections, contents, step pages */
+.secno { margin: .2rem 0 0; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--primary); }
+.pcover .lead { font-size: 1.2em; }
+.toc-print > li { margin: .35rem 0; font-size: 1.1em; }
+.toc-steps { margin: .3rem 0 .3rem 1.2rem; font-size: .95em; }
+.toc-steps.big { font-size: 1.1em; }
+.howuse li { margin-bottom: .4rem; }
+.stephead { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; border-bottom: 4px solid var(--primary); padding-bottom: .3rem; margin-bottom: .6rem; }
+.stephead .stepno { margin: 0; font-size: 1.6em; font-weight: 900; color: var(--primary); white-space: nowrap; }
+.stephead .stepno span { font-size: .6em; font-weight: 700; color: var(--muted); }
+.stephead h2 { margin: 0; font-size: 1.5em; }
+.goal { background: var(--good-bg); border-left: 6px solid var(--good); padding: .6rem .8rem; font-size: 1.1em; }
+.youneed { border: 2px solid var(--line); border-radius: 8px; padding: .4rem .8rem .2rem; margin: .6rem 0 1rem; }
+.youneed h3 { margin: .2rem 0 .4rem; }
+.needtable { width: 100%; }
+.howhead { margin-top: 1rem; border-bottom: 2px solid var(--line); }
+.pcheck { border: 2px solid var(--good); border-radius: 8px; padding: .5rem .8rem; }
+.where { display: flex; gap: 1rem; align-items: center; }
+.figblock { margin: .4rem 0 1rem; }
+.fighead { margin: .6rem 0 .3rem; font-size: 1.15em; }
+.fignum { display: inline-block; background: var(--primary); color: #fff; border-radius: 4px; padding: 0 .4rem; margin-right: .4rem; font-size: .85em; }
+.codetable { max-width: 520px; }
+@media print {
+  .printing .pstep { break-before: page; }
+  .printing .figblock, .printing .isofig, .printing .goal, .printing .pcheck, .printing .flegend, .printing .isokey tr { break-inside: avoid; }
+  .printing .ppic .isopic { max-height: 4.4in; }
+  .printing .ppic .framepic { max-height: 3.4in; }
+  .printing .pcover .toc-steps { columns: 2; }
+  .printing .stephead, .printing .fighead, .printing .howhead { break-after: avoid; }
+}
+.steptop { display: flex; gap: 1rem; align-items: flex-start; }
+.steptop > div:first-child { flex: 1; }
+.steptop .keymap { width: 2.4in; flex: none; }
+.steptop .keymap .hint { margin: .2rem 0 0; font-size: .9em; }
+@media (max-width: 640px) { .steptop { flex-direction: column; } .steptop .keymap { width: 100%; max-width: 320px; } }
+.flegend li { white-space: nowrap; }
+.printing .ppic.wide .spindlepic { max-height: 3.6in; } .ppic .spindlepic { max-width: 560px; }
+.spindlepic text { font-size: 15px; font-weight: 700; }

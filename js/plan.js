@@ -48,6 +48,7 @@ export function defaultState() {
     slope: 11,
     deck: 'wood',            // 'wood' | 'trex'
     framing: 'treated',      // 'treated' | 'untreated' (protected indoor area)
+    railing: 'round',        // 'round' | 'spindle' (wood spindles plus the round handrail)
     rampShape: 'l',          // key of RAMP_SHAPES
     rules: 'walk-30',        // design rules version: walking users, 30 in clear (wheelchair = add a lift later)
     rampSpec: null,          // null = the chosen shape, scaled to the rise
@@ -122,7 +123,7 @@ export function computePlan(project, prices, state) {
   const warnings = access.type === 'ramp' ? rampProblems(v, access).filter((p) => p.severity === 'warn') : [];
   let parts = [], boards = [], lines = [], hardware = [], geom = [];
   if (access.type === 'ramp' && state.option === 'ramp') {
-    const rp = rampParts(v, access, state.deck, state.framing || 'treated');
+    const rp = rampParts(v, access, state.deck, state.framing || 'treated', state.railing || 'round');
     parts = rp.parts; hardware = rp.hardware;
     boards = packCuts(parts, 0.125);
     lines = shoppingLines(boards, hardware, prices);

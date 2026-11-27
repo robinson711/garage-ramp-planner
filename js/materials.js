@@ -2,6 +2,7 @@
 // Everything is generated from the layout and the values table, so drawings, parts,
 // cuts and costs always agree.
 import { boundsOf } from './ramp.js';
+import { fmtIn } from './geometry.js';
 
 export const DECKING = {
   wood: { id: 'wood', label: 'Pressure-treated wood deck boards (5/4 x 6)', thick: 1.0, width: 5.5, gap: 0.125, stock: 'deck', screw: 'deckScrew', screwsPerCrossing: 2, maxJoistSpacing: 16 },
@@ -18,6 +19,8 @@ export const STOCK = {
   '4x4GC': { label: '4x4 treated GROUND CONTACT', t: 3.5, d: 3.5, lengths: { 96: '4x4x8', 120: '4x4x10' } },
   deck: { label: '5/4x6 treated deck board', t: 1.0, d: 5.5, lengths: { 96: 'deck8', 144: 'deck12' } },
   trex: { label: 'Trex Enhance Basics 1x6', t: 0.94, d: 5.5, lengths: { 144: 'trex12' } },
+  '2x4': { label: '2x4 treated (Above Ground), for spindle railing', t: 1.5, d: 3.5, lengths: { 96: '2x4x8' } },
+  spindle: { label: '2x2 x 36 in treated deck spindle (baluster)', t: 1.25, d: 1.25, lengths: { 36: 'baluster' } },
 };
 
 const JOIST_SPACING = 12; // in on center: closer than the 16 in Trex and deck boards allow, for wheel loads
@@ -125,7 +128,7 @@ export function frameSegment(v, seg, deck, ctx) {
   const z = seg.z;
   const nJ = Math.ceil(dy / JOIST_SPACING) + 1;
   const jb = z - deck.thick - J;
-  add({ label: `${seg.id}-J`, name: `Joist, ${seg.label.toLowerCase()}`, stock: '2x6', len: dx, qty: nJ });
+  add({ label: `${seg.id}-J`, name: `Joist, ${seg.label.toLowerCase()} (fits between the two rim joists)`, stock: '2x6', len: dx - 3, qty: nJ });
   add({ label: `${seg.id}-R`, name: 'Rim joist across the joist ends', stock: '2x6', len: dy, qty: 2 });
   const nLines = Math.max(2, Math.ceil(dx / MAX_SUPPORT) + 1);
   if (jb - J >= 1.5) {
@@ -171,10 +174,42 @@ export const FRAMING = {
   untreated: { id: 'untreated', label: 'Untreated framing (protected indoor area)' },
 };
 
-export function rampParts(v, layout, deckId = 'wood', framing = 'treated') {
+/** Railing choices. The round metal handrail is on every option: it is the part people grip. */
+export const RAILING = {
+  round: { id: 'round', label: 'Round metal handrail on brackets' },
+  spindle: { id: 'spindle', label: 'Wood spindle railing (2x2 spindles between 2x4 rails), plus the round handrail' },
+};
+// Spindle railing layout, in inches above the deck. The gaps stay under 4 in (a 4 in ball must not pass: IRC R312.1.3, UNVERIFIED).
+export const SPINDLE = { maxGap: 4, width: 1.25, bottom: 2, top: 32, railD: 3.5, maxBay: 48 };
+
+/** Spindle railing parts for every open side, worked out from the curb on that side (same sides, same lengths). */
+function spindleParts(parts, ctx) {
+  const out = [];
+  const sp = SPINDLE;
+  for (const c of parts.filter((x) => /-C$/.test(x.label))) {
+    const seg = c.label.slice(0, -2);
+    const bays = Math.ceil(c.len / sp.maxBay);
+    const clear = r16(c.len / bays - 3.5);
+    let n = Math.max(1, Math.floor((clear - sp.maxGap) / (sp.width + sp.maxGap)) + 1);
+    while ((clear - n * sp.width) / (n + 1) >= sp.maxGap - 0.125) n++;
+    const gap = (clear - n * sp.width) / (n + 1);
+    const pieces = c.qty * bays;
+    out.push({ label: `${seg}-TR`, name: `Top rail, 2x4 on edge between posts (top ${sp.top} in above the deck). Cut to fit each space; this is the planned length`, stock: '2x4', len: clear, qty: pieces });
+    out.push({ label: `${seg}-BR`, name: `Bottom rail, 2x4 on edge between posts (bottom ${sp.bottom} in above the deck). Cut to fit each space`, stock: '2x4', len: clear, qty: pieces });
+    out.push({ label: `${seg}-SB`, name: `Spindle, ${n} per space between posts, about ${fmtGap(gap)} apart (gap under 4 in)`, stock: 'spindle', len: sp.top - sp.bottom, qty: pieces * n });
+    ctx.grk += pieces * 2 * 4; // 2 angled screws at each end of each rail
+    ctx.spindleScrews += pieces * n * 4; // 2 screws into each rail
+    ctx.spindles = (ctx.spindles || 0) + pieces * n;
+    ctx.cutEnds += pieces * (2 + n) * 2;
+  }
+  return out;
+}
+function fmtGap(g) { return fmtIn(Math.round(g * 8) / 8); }
+
+export function rampParts(v, layout, deckId = 'wood', framing = 'treated', railing = 'round') {
   const deck = DECKING[deckId];
   const runs = layout.segs.filter((s) => s.kind === 'run');
-  const ctx = { K: layout.K, slope: layout.slope, bolts: 0, grk: 0, hangers: 0, brackets: 0, railLen: 0, gripLen: 0, boardJoistCrossings: 0, cutEnds: 0, runLines: [], holdDowns: 0, warnings: [], geom: [] };
+  const ctx = { spindleScrews: 0, K: layout.K, slope: layout.slope, bolts: 0, grk: 0, hangers: 0, brackets: 0, railLen: 0, gripLen: 0, boardJoistCrossings: 0, cutEnds: 0, runLines: [], holdDowns: 0, warnings: [], geom: [] };
   const parts = [];
   const add = (segParts, warnBefore) => {
     // Untreated framing: swap the 2x6 parts of a segment, unless that segment comes within 6 in of the floor.
@@ -196,14 +231,18 @@ export function rampParts(v, layout, deckId = 'wood', framing = 'treated') {
       add(frameSegment(v, s, deck, ctx), w0);
     }
   });
+  if (railing === 'spindle') parts.push(...spindleParts(parts, ctx));
   if (framing === 'untreated') ctx.warnings.push({ code: 'untreated', msg: 'Untreated framing is only for a dry, protected indoor area. Every part within 6 in of the concrete stays pressure-treated (posts, sleepers, the toe and the low end of the last run), because concrete wicks moisture (IRC R317.1, not read: UNVERIFIED). Wipe up water dripping off the car so it does not sit under the ramp. Keep galvanized or stainless fasteners: they also touch treated wood.' });
   return { parts, hardware: hardwareFrom(ctx, deck), deck, ctx };
 }
 
 function hardwareFrom(ctx, deck) {
   const screws = ctx.boardJoistCrossings * deck.screwsPerCrossing;
+  const sp = ctx.spindleScrews || 0;
+  const same = deck.screw === 'deckScrew';
   return [
-    { key: deck.screw, qtyUnits: screws, why: `${screws} screws: 2 where each deck board crosses each joist` },
+    { key: deck.screw, qtyUnits: screws + (same ? sp : 0), why: `${screws} screws: 2 where each deck board crosses each joist${same && sp ? `, plus ${sp} for the spindles (2 at each end)` : ''}` },
+    ...(sp && !same ? [{ key: 'deckScrew', qtyUnits: sp, why: `${sp} screws for the spindles: 2 at each end` }] : []),
     { key: 'hanger', qtyUnits: ctx.hangers, why: `${ctx.hangers} hangers: each run joist end that meets a landing` },
     { key: 'sdScrew', qtyUnits: ctx.hangers * 10, why: `${ctx.hangers * 10} connector screws: 10 per hanger (check Simpson's chart)` },
     { key: 'bolt', qtyUnits: ctx.bolts, why: `${ctx.bolts} bolts: 2 per post through the rim joist, 2 per beam end` },

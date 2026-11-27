@@ -59,6 +59,7 @@ export const RULES = [
   { rule: 'Tennessee state rules for home platform lifts (only if a lift is added later).', src: 'Not found; ask the county and the TN Dept. of Labor elevator unit', verified: false },
   { rule: 'Handrail post hold-downs, the fence top rail used as a handrail, and the hanger type at the ramp slope have not been checked by an engineer.', src: 'Planner design choice', verified: false },
   { rule: 'Untreated framing is only for a dry, protected area. Wood in contact with concrete, or close to it, must be pressure-treated; the planner keeps every part within 6 in of the floor treated.', src: 'IRC R317.1 (not read)', verified: false },
+  { rule: 'Spindle railing (optional): openings small enough that a 4 in ball cannot pass. Guards are generally required only where the walking surface is more than 30 in above the floor, and this ramp tops out at the 23-1/2 in rise, so the spindles are an extra, not a requirement. A 2x4 rail is not a graspable handrail, so the round handrail stays on every option.', src: 'IRC R312.1.1, R312.1.3, R311.7.8.5 (not read)', verified: false },
   { rule: 'Trex on a ramp: Trex publishes no ramp or wet slip numbers. We add grip strips.', src: 'Trex Installation Guide (no ramp data)', verified: false },
 ];
 

@@ -1,7 +1,8 @@
 // SVG drawings: garage top view, measurement pictures, step pictures, cut diagrams.
 import { corners, fmtFtIn, fmtIn } from './geometry.js';
 import { boundsOf } from './ramp.js';
-import { runPlan, runSide, landingPlan, landingSide } from './framedraw.js';
+import { runPlan, runSide, landingPlan, landingSide, frameLegend } from './framedraw.js';
+import { runIso, landingIso } from './isodraw.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poly = (pts, attrs) => `<polygon points="${pts.map((p) => p.map((n) => n.toFixed(2)).join(',')).join(' ')}" ${attrs}/>`;
@@ -199,7 +200,14 @@ export function boardSvg(b, idx) {
 }
 
 /** Big simple pictures for build steps. */
-export function stepPicture(st, plan) {
+/** Small garage map with this step's part outlined. */
+export function stepKeymap(st, plan) {
+  if (!st.picture || !st.picture.seg) return '';
+  const hl = new Set([st.picture.seg]);
+  return `<div class="keymap">${topView(plan, { highlight: hl, showCar: false, bad: new Set() }).replace(`data-seg="${st.picture.seg}"`, `data-seg="${st.picture.seg}" class="hl"`)}<p class="hint">Where ${esc(st.picture.seg)} is (outlined)</p></div>`;
+}
+
+export function stepPicture(st, plan, opts = {}) {
   const k = st.picture.kind;
   const icon = (body, label) => `<svg viewBox="0 0 400 260" class="steppic" role="img" aria-label="${esc(label)}">${body}</svg>`;
   switch (k) {
@@ -209,13 +217,52 @@ export function stepPicture(st, plan) {
       const g = (plan.geom || []).find((x) => x.id === st.picture.seg);
       const hl = new Set([st.picture.seg]);
       const key = `<div class="keymap">${topView(plan, { highlight: hl, showCar: false, bad: new Set() }).replace(`data-seg="${st.picture.seg}"`, `data-seg="${st.picture.seg}" class="hl"`)}<p class="hint">Where ${esc(st.picture.seg)} is (outlined)</p></div>`;
-      if (g) return `<div class="framewrap">${key}<figure><figcaption>From above</figcaption>${g.kind === 'run' ? runPlan(g) : landingPlan(g)}</figure><figure><figcaption>From the side</figcaption>${g.kind === 'run' ? runSide(g, plan.v.handrailHeight) : landingSide(g, plan.v.handrailHeight)}</figure></div>`;
+      if (g) {
+        const isRun = g.kind === 'run';
+        const kinds = ['post', ...(isRun ? (g.lines.some((l) => l.type === 'beam') ? ['beam'] : []) : g.hasBeams ? ['beam', 'rim'] : ['rim']), 'joist', ...(isRun && (g.sFlat != null || g.lines.some((l) => l.type !== 'beam')) ? ['gc'] : []), 'dim', 'rail'];
+        return `<div class="framewrap">
+          ${opts.noKey ? '' : `<div class="where">${key}</div>`}
+          <section class="figblock"><h3 class="fighead"><span class="fignum">Picture 1</span> What you are building</h3>${isRun ? runIso(g, plan.v.handrailHeight) : landingIso(g, plan.v.handrailHeight)}</section>
+          <section class="figblock"><h3 class="fighead"><span class="fignum">Picture 2</span> From above, with measurements</h3>
+            <p class="howto">You are looking straight down at the frame before the deck boards go on. ${isRun ? 'The TOP (high) end is on the left, where it meets the landing above. ' : g.isTop ? 'The house wall is on the left. ' : ''}Red lines with end ticks are measurements. Posts are the dark squares.</p>
+            ${frameLegend(kinds)}
+            ${isRun ? runPlan(g) : landingPlan(g)}</section>
+          <section class="figblock"><h3 class="fighead"><span class="fignum">Picture 3</span> From the side, with heights</h3>
+            <p class="howto">You are standing beside it. Every height is measured straight up from the floor. The red dashed line is where the top of the handrail will be.${isRun ? ' The heights are drawn stretched taller than real so they are easy to read.' : ''}</p>
+            ${isRun ? runSide(g, plan.v.handrailHeight) : landingSide(g, plan.v.handrailHeight)}</section>
+        </div>`;
+      }
       return `<div class="steppic-wrap">${topView(plan, { highlight: hl, showCar: false, bad: new Set() }).replace(`data-seg="${st.picture.seg}"`, `data-seg="${st.picture.seg}" class="hl"`)}${k === 'runFrame' ? sideDetail() : landingDetail()}</div>`;
     }
     case 'removeSteps': return icon(`<rect x="20" y="40" width="120" height="200" fill="var(--house)"/><rect x="150" y="190" width="60" height="50" fill="var(--landing)" stroke="var(--ink)"/><rect x="150" y="140" width="40" height="50" fill="var(--landing)" stroke="var(--ink)"/><rect x="150" y="100" width="20" height="40" fill="var(--landing)" stroke="var(--ink)"/><path d="M230 160 C 280 120, 300 120, 340 150" stroke="var(--measure)" stroke-width="8" fill="none" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--measure)"/></marker></defs><text x="290" y="110" class="lbl big">LIFT OUT</text>`, 'Lift the old steps out');
     case 'floorCheck': return icon(`<line x1="20" y1="200" x2="380" y2="220" stroke="var(--wall)" stroke-width="6"/><rect x="60" y="150" width="240" height="14" fill="var(--measure)"/><text x="180" y="140" class="lbl" text-anchor="middle">LEVEL</text><line x1="290" y1="164" x2="290" y2="214" stroke="var(--measure)" stroke-width="4"/><text x="300" y="196" class="lbl">measure</text><circle cx="340" cy="60" r="40" fill="none" stroke="var(--bad)" stroke-width="8"/><line x1="312" y1="32" x2="368" y2="88" stroke="var(--bad)" stroke-width="8"/><text x="340" y="66" class="lbl small" text-anchor="middle">DRILL</text>`, 'Check floor slope, no drilling');
     case 'cutting': return icon(`<rect x="20" y="150" width="360" height="30" fill="var(--landing)" stroke="var(--ink)"/><line x1="240" y1="120" x2="240" y2="200" stroke="var(--bad)" stroke-width="4" stroke-dasharray="8 4"/><rect x="200" y="90" width="80" height="40" rx="6" fill="var(--muted)"/><text x="90" y="170" class="lbl">R2-J</text><rect x="40" y="210" width="40" height="30" fill="var(--wc)"/><text x="90" y="232" class="lbl small">preservative on ends</text>`, 'Cut, label, treat ends');
     case 'decking': return icon(Array.from({ length: 9 }, (_, i) => `<rect x="40" y="${30 + i * 24}" width="320" height="20" fill="var(--landing)" stroke="var(--ink)"/><circle cx="70" cy="${40 + i * 24}" r="3"/><circle cx="330" cy="${40 + i * 24}" r="3"/>`).join('') + '<text x="200" y="250" class="lbl" text-anchor="middle">boards across, 2 screws per joist</text>', 'Deck boards across');
+    case 'spindle': {
+      // One space between two posts, seen from the deck side, with the round handrail in front.
+      const sx = 34, deckY = 300, top = deckY - 32 * 7, bot = deckY - 2 * 7, rd = 3.5 * 7;
+      const xs = []; for (let i = 0; i < 7; i++) xs.push(80 + 24 + i * 40);
+      return `<svg viewBox="0 0 480 380" class="steppic spindlepic" role="img" aria-label="One space of spindle railing, seen from the deck">
+        <rect x="0" y="${deckY}" width="480" height="14" fill="#e9d3a6" stroke="#2b2f36"/>
+        <text x="8" y="${deckY + 40}" class="lbl small">deck surface</text>
+        <rect x="${80 - sx}" y="${deckY - 36 * 7 - 6}" width="${sx}" height="${36 * 7 + 6}" fill="#5f6b78" stroke="#2b2f36"/>
+        <rect x="${80 + 330}" y="${deckY - 36 * 7 - 6}" width="${sx}" height="${36 * 7 + 6}" fill="#5f6b78" stroke="#2b2f36"/>
+        <line x1="${80 - sx}" y1="${deckY - 36 * 7}" x2="${80 + 330 + sx}" y2="${deckY - 36 * 7}" stroke="#9aa6b2" stroke-width="10"/>
+        <rect x="80" y="${top}" width="330" height="${rd}" fill="#d9a74e" stroke="#2b2f36"/>
+        <rect x="80" y="${bot - rd}" width="330" height="${rd}" fill="#d9a74e" stroke="#2b2f36"/>
+        ${xs.map((x) => `<rect x="${x}" y="${top}" width="10" height="${bot - top}" fill="#c9ab76" stroke="#2b2f36"/>`).join('')}
+        <text x="${80 + 165}" y="${deckY - 36 * 7 - 14}" class="lbl small" text-anchor="middle">round handrail (next step), top 36 in</text>
+        <text x="${80 + 165}" y="${top - 8 + 30}" class="lbl small" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">top rail 2x4</text>
+        <text x="${80 + 165}" y="${bot - 4}" class="lbl small" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">bottom rail 2x4</text>
+        <text x="${80 - sx / 2}" y="${deckY - 120}" class="lbl small" text-anchor="middle" fill="#fff" transform="rotate(-90 ${80 - sx / 2} ${deckY - 120})">post</text>
+        <line x1="440" y1="${top}" x2="440" y2="${deckY}" stroke="#c2185b" stroke-width="2"/><line x1="432" y1="${top}" x2="448" y2="${top}" stroke="#c2185b" stroke-width="2"/>
+        <text x="452" y="${top + 60}" class="lbl small" fill="#c2185b" transform="rotate(90 452 ${top + 60})">32 in to top of rail</text>
+        <line x1="${xs[1] + 10}" y1="${top + 90}" x2="${xs[2]}" y2="${top + 90}" stroke="#c2185b" stroke-width="2"/>
+        <text x="${xs[1] + 25}" y="${top + 84}" class="lbl small" fill="#c2185b" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">gap under 4 in</text>
+        <text x="${xs[4] + 5}" y="${(top + bot) / 2 + 30}" class="lbl small" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:5px">spindle</text>
+        <text x="${80 + 165}" y="${deckY + 10}" class="lbl small" text-anchor="middle">2 in gap under the bottom rail</text>
+      </svg>`;
+    }
     case 'curb': return icon(`<rect x="40" y="160" width="320" height="20" fill="var(--landing)" stroke="var(--ink)"/><rect x="40" y="110" width="12" height="50" fill="var(--run)" stroke="var(--ink)"/><rect x="348" y="110" width="12" height="50" fill="var(--run)" stroke="var(--ink)"/><circle cx="200" cy="145" r="15" fill="none" stroke="var(--measure)" stroke-width="3"/><text x="200" y="100" class="lbl" text-anchor="middle">4 in ball cannot roll off</text>`, 'Curbs');
     case 'handrail': return icon(`<rect x="40" y="200" width="320" height="16" fill="var(--landing)" stroke="var(--ink)"/><rect x="60" y="60" width="18" height="140" fill="var(--landing)" stroke="var(--ink)"/><rect x="322" y="60" width="18" height="140" fill="var(--landing)" stroke="var(--ink)"/><line x1="40" y1="78" x2="360" y2="78" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/><line x1="200" y1="82" x2="200" y2="198" stroke="var(--measure)" stroke-width="3"/><text x="208" y="140" class="lbl" fill="var(--measure)">${esc(fmtIn(plan.v.handrailHeight))}</text><text x="200" y="40" class="lbl" text-anchor="middle">round rail, 1-1/2 in from post</text>`, 'Handrails');
     case 'grip': return icon(`<rect x="40" y="60" width="320" height="140" fill="var(--landing)" stroke="var(--ink)"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="50" y="${75 + i * 26}" width="300" height="10" fill="var(--ink)"/>`).join('')}<text x="200" y="240" class="lbl" text-anchor="middle">grip strip every foot</text>`, 'Grip strips');

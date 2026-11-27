@@ -14,6 +14,13 @@ function dimH(x1, x2, y, label, up = true) {
 function dimV(x, y1, y2, label, left = true) {
   return `<g class="dim"><line x1="${n(x)}" y1="${n(y1)}" x2="${n(x)}" y2="${n(y2)}"/><line x1="${n(x - 5)}" y1="${n(y1)}" x2="${n(x + 5)}" y2="${n(y1)}"/><line x1="${n(x - 5)}" y1="${n(y2)}" x2="${n(x + 5)}" y2="${n(y2)}"/><text x="${n(left ? x - 8 : x + 8)}" y="${n((y1 + y2) / 2 + 5)}" text-anchor="${left ? 'end' : 'start'}">${esc(label)}</text></g>`;
 }
+const tag = (x, y, t, anchor = 'start') => `<text x="${n(x)}" y="${n(y)}" text-anchor="${anchor}" class="f-tag">${esc(t)}</text>`;
+
+/** Colour key shown under the measured drawings. */
+export function frameLegend(kinds) {
+  const all = { post: ['f-post', 'Post (4x4)'], beam: ['f-beam', 'Beam (two 2x6)'], rim: ['f-rim', 'Rim joist'], joist: ['f-joist', 'Joist'], gc: ['f-toe', 'Ground-contact block, sleeper or toe'], dim: ['dim', 'Measurement'], rail: ['rail', 'Top of handrail'] };
+  return `<ul class="flegend">${kinds.filter((k) => all[k]).map((k) => `<li><svg viewBox="0 0 30 16" width="30" height="16" aria-hidden="true">${k === 'dim' ? '<line x1="2" y1="8" x2="28" y2="8" stroke="#c2185b" stroke-width="2"/><line x1="2" y1="3" x2="2" y2="13" stroke="#c2185b" stroke-width="2"/><line x1="28" y1="3" x2="28" y2="13" stroke="#c2185b" stroke-width="2"/>' : k === 'rail' ? '<line x1="2" y1="8" x2="28" y2="8" stroke="#c2185b" stroke-width="3" stroke-dasharray="6 4"/>' : `<rect x="1" y="1" width="28" height="14" class="${all[k][0]}"/>`}</svg>${esc(all[k][1])}</li>`).join('')}</ul>`;
+}
 const svg = (w, h, body, label) => `<svg viewBox="0 0 ${w} ${h}" class="framepic" role="img" aria-label="${esc(label)}">${body}</svg>`;
 
 /** Plan view of a run: top end on the left, bottom end on the right. */
@@ -44,6 +51,18 @@ export function runPlan(g) {
     const ln = g.lines.find((l) => Math.abs(l.s - p.s) < 0.01);
     parts.push(`<text x="${n(X(p.s))}" y="${n(Y(-g.post) - 6)}" text-anchor="middle" class="f-small">${esc(p.label)}${ln && kindName[ln.type] ? ' · ' + kindName[ln.type] : ''}</text>`);
   });
+  // Name the parts right on the drawing.
+  const gapY = (k) => Y(Math.min(g.wd - 0.75, k * g.spacing) + g.spacing / 2) + 6;
+  parts.push(tag(X(Math.min(g.joistEnd, g.runLen) * 0.08) , gapY(1), 'joist'));
+  if (g.posts[0]) parts.push(tag(X(g.posts[0].s) + post / 2 + 6, Y(g.wd) + post - 2, 'post (4x4)'));
+  const bl = g.lines.find((l) => l.type === 'beam');
+  if (bl) parts.push(tag(X(bl.s) + 3.25 * sc + 6, gapY(2), 'beam (under the joists)'));
+  const kl = g.lines.find((l) => l.type === 'block');
+  if (kl) parts.push(tag(X(kl.s) + 2 * sc + 6, gapY(2), 'support blocks'));
+  const sl = g.lines.find((l) => l.type === 'sleeper');
+  if (sl) parts.push(tag(X(sl.s) + 4 * sc + 6, gapY(1), 'sleeper'));
+  if (g.sFlat != null) parts.push(tag(X((g.sFlat + g.runLen) / 2), gapY(2), 'tapered toe pieces', 'middle'));
+  if (g.hangTop) parts.push(`<rect x="${n(X(0) - 12)}" y="${n(Y(0) - post)}" width="10" height="${n(wd + 2 * post)}" class="f-ghost"/>`);
   // Labels.
   parts.push(`<text x="${n(X(0))}" y="${n(Y(0) - post - 24)}" class="f-lbl">TOP</text>`);
   parts.push(`<text x="${n(X(g.runLen))}" y="${n(Y(0) - post - 24)}" text-anchor="end" class="f-lbl">BOTTOM</text>`);
@@ -87,7 +106,11 @@ export function runSide(g, railH) {
     parts.push(`<text x="${n(tx)}" y="${n(base - 2)}" class="f-small">${esc(p.label)}: ${esc(L(p.h))} tall</text>`);
     if (ln && ln.type === 'beam') parts.push(`<text x="${n(X(p.s) + 6)}" y="${n(Y(ln.beamBottom) + 14)}" class="f-small">beam top ${esc(I(ln.beamTop))}</text>`);
   });
-  parts.push(`<text x="${n(X(0))}" y="${n(Y(h(0)) - 8)}" class="f-small">deck ${esc(I(g.zTop))}</text>`);
+  parts.push(`<text x="${n(X(0))}" y="${n(Y(h(0)) - 8)}" class="f-small">deck top ${esc(I(g.zTop))}</text>`);
+  const sx = Math.min(g.joistEnd, g.runLen) * 0.12;
+  parts.push(tag(X(sx), Y(h(sx) - g.deckThick - g.J) + 20, 'joists'));
+  parts.push(tag(X(g.runLen * 0.55), Y(h(g.runLen * 0.55) + railH) - 10, 'top of handrail', 'middle'));
+  parts.push(tag(X(0) + 4, floorY - 8, 'floor'));
   parts.push(`<text x="${n(W - padR)}" y="${n(floorY + 18)}" text-anchor="end" class="f-small">floor · heights are measured from the floor${tall > 1.05 ? ` · drawn ${tall.toFixed(1)}× taller than real` : tall < 0.95 ? ' · drawn shorter than real' : ''}</text>`);
   return svg(W, floorY + 26, parts.join(''), `${g.label} from the side, with heights`);
 }
@@ -99,7 +122,7 @@ export function landingPlan(g) {
   const X = (x) => x0 + x * sc, Y = (y) => y0 + y * sc;
   const parts = [];
   parts.push(`<rect x="${n(X(0))}" y="${n(Y(0))}" width="${n(g.dx * sc)}" height="${n(g.dy * sc)}" class="f-deck"/>`);
-  for (let i = 0; i < g.nJ; i++) { const y = Math.min(g.dy - 0.75, Math.max(0.75, i * g.spacing)); parts.push(`<rect x="${n(X(0))}" y="${n(Y(y) - 0.75 * sc)}" width="${n(g.dx * sc)}" height="${n(1.5 * sc)}" class="f-joist"/>`); }
+  for (let i = 0; i < g.nJ; i++) { const y = Math.min(g.dy - 0.75, Math.max(0.75, i * g.spacing)); parts.push(`<rect x="${n(X(1.5))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.dx - 3) * sc)}" height="${n(1.5 * sc)}" class="f-joist"/>`); }
   for (const x of [0, g.dx]) parts.push(`<rect x="${n(X(x) - (x ? 1.5 : 0) * sc)}" y="${n(Y(0))}" width="${n(1.5 * sc)}" height="${n(g.dy * sc)}" class="f-rim"/>`);
   for (let k = 0; k < g.nLines; k++) {
     const x = k * g.lineGap;
@@ -107,7 +130,13 @@ export function landingPlan(g) {
     for (const y of [-g.post, g.dy]) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post"/>`);
     if (k > 0 && k < g.nLines - 1 && g.middlePosts) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(g.dy / 2) - post / 2)}" width="${n(post)}" height="${n(post)}" class="f-post mid"/>`);
   }
-  if (g.isTop) parts.push(`<text x="${n(X(0) - 10)}" y="${n(Y(g.dy / 2))}" text-anchor="end" class="f-lbl">HOUSE</text><text x="${n(X(0) - 10)}" y="${n(Y(g.dy / 2) + 18)}" text-anchor="end" class="f-lbl">WALL</text>`);
+  if (g.isTop) parts.push(`<rect x="${n(X(0) - post / 2 - 14)}" y="${n(Y(0) - post - 6)}" width="8" height="${n(g.dy * sc + 2 * post + 12)}" class="f-house"/><text x="${n(X(0) - post / 2 - 22)}" y="${n(Y(g.dy / 2))}" text-anchor="end" class="f-lbl">HOUSE</text><text x="${n(X(0) - post / 2 - 22)}" y="${n(Y(g.dy / 2) + 22)}" text-anchor="end" class="f-lbl">WALL</text>`);
+  // Name the parts right on the drawing.
+  const j2 = Math.min(g.dy - 0.75, Math.max(0.75, 1 * g.spacing));
+  parts.push(tag(X(g.dx / 2), Y(j2 + g.spacing / 2), 'joist', 'middle'));
+  parts.push(tag(X(g.dx) - 1.5 * sc - 6, Y(g.dy * 0.75), 'rim', 'end'));
+  parts.push(tag(X(0) + post / 2 + 4, Y(g.dy) + post + 18, 'post (4x4)', 'start'));
+  if (g.hasBeams) parts.push(tag(X(g.dx) + 3.25 * sc + 6, Y(-g.post) + 4, 'beam (under the joists)', 'start'));
   parts.push(dimH(X(0), X(g.dx), Y(g.dy) + post + 28, `${I(g.dx)} (joist length)`, false));
   parts.push(dimV(X(g.dx) + post + 30, Y(0), Y(g.dy), `${I(g.dy)} (rim length)`, false));
   if (g.nLines > 2) parts.push(`<text x="${n(X(g.dx / 2))}" y="${n(Y(0) - post - 22)}" text-anchor="middle" class="f-small">${g.nLines} beam lines, ${esc(I(g.lineGap))} apart · ${g.nJ} joists about ${esc(I(g.spacing))} apart</text>`);
@@ -129,6 +158,11 @@ export function landingSide(g, railH) {
     parts.push(`<rect x="${n(X(x) - 1.75 * sc)}" y="${n(Y(g.fullPost))}" width="${n(3.5 * sc)}" height="${n(g.fullPost * sc)}" class="f-postside"/>`);
   }
   parts.push(`<line x1="${n(X(0))}" y1="${n(Y(g.z + railH))}" x2="${n(X(g.dx))}" y2="${n(Y(g.z + railH))}" class="f-rail"/>`);
+  parts.push(tag(X(g.dx * 0.5), Y(g.z) - 8, 'deck boards', 'middle'));
+  parts.push(tag(X(g.dx * 0.5), Y(g.joistTop) + g.J * sc * 0.5 + 6, 'joists', 'middle'));
+  if (g.hasBeams) parts.push(tag(X(0) + 3.25 * sc + 6, Y(g.beamTop) + g.J * sc * 0.5 + 24, 'beam', 'start'));
+  parts.push(tag(X(0) + 2 * sc + 4, Y(g.z + railH * 0.6), 'post', 'start'));
+  parts.push(tag(X(g.dx * 0.5), Y(g.z + railH) - 10, 'top of handrail', 'middle'));
   parts.push(dimV(X(0) - 30, Y(g.z), floorY, `deck top ${I(g.z)}`, true));
   parts.push(dimV(X(0) - 30, Y(g.z + railH), Y(g.z), `rail ${I(railH)}`, true));
   if (g.hasBeams) parts.push(`<text x="${n(X(g.dx) + 10)}" y="${n(Y(g.beamTop) + 12)}" class="f-small">beam top ${esc(I(g.beamTop))}</text>`);
