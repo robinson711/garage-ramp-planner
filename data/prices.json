@@ -393,6 +393,16 @@
       "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html",
       "date": "2026-11-27",
       "source": "Listed as an option; its price was not read."
+    },
+    "deckScrew3": {
+      "name": "#10 x 3 in exterior deck screws (quantity is screws: buy enough boxes)",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=10+x+3+in+deck+screws",
+      "date": "2026-11-27",
+      "source": "Price not read. Search Lowe's or ask the store."
     }
   }
 }

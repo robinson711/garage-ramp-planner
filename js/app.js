@@ -237,7 +237,7 @@ function screenGarage() {
       <label>Shape <select data-set="rampShape">${Object.entries(RAMP_SHAPES).map(([k, s]) => `<option value="${k}" ${state.rampShape === k ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label>Slope <select data-set="slope">${SLOPES.map((n) => `<option value="${n}" ${state.slope === n ? 'selected' : ''}>${esc(slopeLabel(n, valuesFor(project, state)))}</option>`).join('')}</select></label>
       ${state.option === 'ramp' ? `<label>Framing lumber <select data-set="framing"><option value="treated" ${(state.framing || 'treated') === 'treated' ? 'selected' : ''}>Pressure-treated</option><option value="untreated" ${state.framing === 'untreated' ? 'selected' : ''}>Untreated (protected indoor area)</option></select></label>` : ''}
-      ${state.option === 'ramp' ? `<label>Deck boards <select data-set="deck"><option value="wood" ${state.deck === 'wood' ? 'selected' : ''}>Treated wood</option><option value="trex" ${state.deck === 'trex' ? 'selected' : ''}>Trex composite</option></select></label>` : ''}
+      ${state.option === 'ramp' ? `<label>Deck boards <select data-set="deck"><option value="wood" ${state.deck === 'wood' ? 'selected' : ''}>Treated wood</option><option value="trex" ${state.deck === 'trex' ? 'selected' : ''}>Trex composite</option><option value="untreated" ${state.deck === 'untreated' ? 'selected' : ''}>Untreated 2x6, laid flat (indoor)</option></select></label>` : ''}
     </fieldset>` : ''}
     <div class="garage">
       <div class="planwrap">
@@ -382,7 +382,7 @@ function screenShop() {
     <h2>Tools</h2>
     <div class="tablewrap"><table class="tbl"><thead><tr><th>Tool</th><th>Why</th><th>Instead</th><th>Rent or borrow</th></tr></thead><tbody>
     ${tools.map((x) => `<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.why)}</td><td>${esc(x.sub)}</td><td>${esc(x.get)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="noprint"><button class="btn" data-print="1">🖨 Print this list</button></p>
+    <p class="noprint"><a class="btn" href="#print/materials">🖨 Print the material list</a> <a class="btn" href="#print">🖨 Print the whole build packet</a></p>
     ${nextButton('shop')}`;
 }
 
@@ -411,7 +411,7 @@ function screenCut() {
     <p class="${allFit ? 'ok' : 'no'}">${allFit ? '✓ Every cut fits on its board.' : '✗ A cut does not fit its board. Do not use this list.'}</p>
     ${groups}
     <h2>All parts</h2><div class="tablewrap"><table class="tbl"><thead><tr><th>Label</th><th>Part</th><th>Qty</th><th>Length</th><th>From</th></tr></thead><tbody>${parts}</tbody></table></div>
-    <p class="noprint"><button class="btn" data-print="1">🖨 Print the cut list</button></p>
+    <p class="noprint"><a class="btn" href="#print/cuts">🖨 Print the cut list</a> <a class="btn" href="#print">🖨 Print the whole build packet</a></p>
     ${nextButton('cut')}`;
 }
 
@@ -425,6 +425,11 @@ function sameBoards(list) {
     byKey[key].nums.push(i + 1);
   }
   return groups;
+}
+
+function stepTable(st) {
+  if (!st.table) return '';
+  return `<div class="tablewrap"><table class="tbl steptable"><thead><tr>${st.table.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${st.table.rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<td><strong>${esc(c)}</strong></td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function screenBuild() {
@@ -443,12 +448,14 @@ function screenBuild() {
   ].join('');
   return `<h1>Build: ${esc(OPTION_NAMES[optionKey()])}</h1>
     ${fitBanner(p)}
+    <p class="noprint"><a class="btn" href="#print/steps">🖨 Print all the instructions</a> <a class="btn" href="#print">🖨 Print the whole build packet</a></p>
     <div class="stepnav" role="group" aria-label="Steps">${steps.map((s, i) => `<button class="dot ${i === idx ? 'on' : ''} ${(state.buildChecks || {})[ok + ':' + s.id] ? 'done' : ''}" data-step="${i}" aria-label="Step ${i + 1}: ${esc(s.title)}${(state.buildChecks || {})[ok + ':' + s.id] ? ' (done)' : ''}" ${i === idx ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>
     <article class="step">
       <header><p class="stepno">Step ${idx + 1} of ${steps.length}</p><h2>${esc(st.title)}</h2>${icons ? `<ul class="icons">${icons}</ul>` : ''}</header>
       <div class="steppic-big">${stepPicture(st, p)}</div>
       <ol class="words">${st.words.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
       ${st.list ? `<ul class="checks">${st.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${stepTable(st)}
       ${st.links ? `<ul>${st.links.map((l) => `<li>${link(l.u, l.t)}</li>`).join('')}</ul>` : ''}
       ${st.parts.length || st.hardware.length || st.tools.length ? `<div class="kit">
         ${st.parts.length ? `<div><h3>Parts</h3><ul class="qty">${st.parts.map((x) => `<li><span class="q">${esc(x.qty)}×</span> <strong>${esc(x.label)}</strong> ${esc(x.name)} — ${esc(fmtFtIn(x.len))}</li>`).join('')}</ul></div>` : ''}
@@ -459,6 +466,85 @@ function screenBuild() {
       <nav class="pager">${idx > 0 ? `<button class="btn" data-step="${idx - 1}">← Back</button>` : '<span></span>'}${idx < steps.length - 1 ? `<button class="btn primary" data-step="${idx + 1}" ${ck ? '' : 'disabled aria-disabled="true"'}>Next step →</button>` : `<a class="btn primary ${ck ? '' : 'disabled'}" href="#info" ${ck ? '' : 'aria-disabled="true"'}>Done → Info</a>`}</nav>
       ${ck ? '' : '<p class="hint">Tick the check above before moving on.</p>'}
     </article>`;
+}
+
+/* ---------------- printable build packet ---------------- */
+
+const PRINT_PARTS = { all: 'Everything', materials: 'Material list', cuts: 'Cut list', steps: 'Instructions' };
+
+function screenPrint(sub) {
+  const part = PRINT_PARTS[sub] ? sub : 'all';
+  const p = plan();
+  const { locked } = lockInfo();
+  const hasCuts = state.option === 'ramp';
+  const name = OPTION_NAMES[optionKey()];
+  const detail = state.option === 'lift' ? '' : ` · slope 1:${state.slope} · ${RAMP_SHAPES[state.rampShape] ? RAMP_SHAPES[state.rampShape].name : ''}${state.option === 'ramp' ? ` · ${DECKING[state.deck].label} · ${(state.framing || 'treated') === 'untreated' ? 'untreated framing (near-floor parts treated)' : 'pressure-treated framing'}` : ''}`;
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const stamp = locked ? '<p class="watermark">PREVIEW — MEASUREMENTS NOT CONFIRMED — DO NOT BUY OR CUT FROM THIS</p>' : '';
+  const controls = `<div class="noprint printbar">
+    <p><a href="#${part === 'materials' ? 'shop' : part === 'cuts' ? 'cut' : 'build'}">← Back</a></p>
+    <p>Choose what to print, then press Print. Use letter paper, portrait.</p>
+    <div class="btnrow">${Object.entries(PRINT_PARTS).filter(([k]) => hasCuts || k !== 'cuts').map(([k, t]) => `<a class="btn ${k === part ? 'on' : ''}" href="#print/${k}" ${k === part ? 'aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>
+    <p><button class="btn primary big" data-print="1">🖨 Print ${esc(PRINT_PARTS[part].toLowerCase())}</button></p>
+  </div>`;
+  if (locked && !previewUnlocked) {
+    return `<h1>Print</h1>${controls}${lockBanner('Printing')}<p><button class="btn" data-preview="1">Show a preview anyway (it will be stamped DO NOT BUY OR CUT)</button></p>`;
+  }
+  const head = (title) => `<header class="phead"><p class="pname">Garage Ramp Planner · ${esc(name)}${esc(detail)}</p><h1>${esc(title)}</h1><p class="pdate">Printed ${esc(today)}</p>${stamp}</header>`;
+  const warnings = p.warnings.length ? `<h2>Read before you start</h2><ul class="pwarn">${p.warnings.map((w) => `<li>⚠ ${esc(w.msg)}</li>`).join('')}</ul>` : '';
+  const cover = `<section class="psheet">${head('Build packet')}${fitBanner(p)}
+    <p class="lead">Parts total <strong>${esc(money(p.money.total))}</strong> with ${p.v.contingency}% contingency and ${p.v.taxRate}% tax.${p.money.unknownCount ? ` ${p.money.unknownCount} price(s) not known yet.` : ''} Labor is not included.</p>
+    <div class="pplan">${topView(p, { interactive: false, bad: badSet(p) })}</div>
+    ${p.access.type === 'ramp' ? `<h2>Side view</h2>${profile(p)}` : ''}
+    ${warnings}</section>`;
+  const t = p.money;
+  const tools = toolKeysFor(p).map((k) => TOOLS[k]).filter(Boolean);
+  const materials = `<section class="psheet">${head('Material list')}
+    <table class="tbl ptable"><thead><tr><th>Got</th><th>Product</th><th>Item #</th><th>Qty</th><th>Each</th><th>Total</th></tr></thead><tbody>
+    ${t.lines.map((l) => `<tr><td class="box">☐</td><td><strong>${esc(l.name)}</strong>${l.estimate ? ' (ESTIMATE)' : ''}${l.unknown ? ' (PRICE NOT KNOWN)' : ''}${l.why ? `<br><small>${esc(l.why)}</small>` : ''}${l.warn ? `<br><small>⚠ ${esc(l.warn)}</small>` : ''}</td><td>${esc(l.item || '—')}</td><td class="num">${esc(l.qty)}</td><td class="num">${l.unknown ? '____' : esc(money(l.unitPrice))}</td><td class="num">${l.unknown ? '____' : esc(money(l.total))}</td></tr>`).join('')}
+    </tbody></table>
+    <table class="tbl totals"><tbody>
+      <tr><td>Parts subtotal</td><td class="num">${esc(money(t.subtotal))}</td></tr>
+      <tr><td>Waste and contingency (${p.v.contingency}%)</td><td class="num">${esc(money(t.contingency))}</td></tr>
+      <tr><td>Sales tax (${p.v.taxRate}%, ESTIMATE)</td><td class="num">${esc(money(t.tax))}</td></tr>
+      <tr class="grand"><td>Total, parts only</td><td class="num">${esc(money(t.total))}</td></tr></tbody></table>
+    <p>Prices from Lowe's Murfreesboro on the date each was checked, unless a line says otherwise. Prices change. Labor is not included.</p>
+    ${tools.length ? `<h2>Tools</h2><table class="tbl ptable"><thead><tr><th>Have</th><th>Tool</th><th>Why</th></tr></thead><tbody>${tools.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.name)}</strong></td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table>` : ''}
+  </section>`;
+  let cuts = '';
+  if (hasCuts) {
+    const byStock = {};
+    p.boards.forEach((b, i) => (byStock[b.stock] = byStock[b.stock] || []).push({ b, i }));
+    const groups = Object.entries(byStock).map(([stock, list]) => `<h2>${esc(STOCK[stock].label)} <small>(actual ${STOCK[stock].t} x ${STOCK[stock].d} in)</small></h2>
+      ${sameBoards(list).map(({ b, nums }) => `<figure class="boardfig"><figcaption>☐ <strong>${nums.length > 1 ? `${nums.length} boards cut the same (boards ${nums.join(', ')})` : `Board ${nums[0]}`}</strong>: ${esc(fmtFtIn(b.length))} long, ${b.cuts.length} cut${b.cuts.length > 1 ? 's' : ''} each: ${b.cuts.map((c) => `${esc(c.label)} ${esc(fmtFtIn(c.len))}`).join(', ')}. Scrap ${esc(fmtIn(b.waste))}.</figcaption>${boardSvg(b, nums[0])}</figure>`).join('')}`).join('');
+    cuts = `<section class="psheet">${head('Cut list')}
+      <p>${p.boards.length} boards. Cut the pieces on each board left to right. Every cut allows 1/8 in for the saw blade. Write the label on each piece as you cut it.</p>
+      ${groups}
+      <h2>All parts</h2><table class="tbl ptable"><thead><tr><th>Done</th><th>Label</th><th>Part</th><th>Qty</th><th>Length</th><th>From</th></tr></thead><tbody>
+      ${p.parts.map((x) => `<tr><td class="box">☐</td><td><strong>${esc(x.label)}</strong></td><td>${esc(x.name)}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</td><td class="num">${esc(x.qty)}</td><td class="num">${esc(fmtFtIn(x.len))}</td><td>${esc(STOCK[x.stock] ? STOCK[x.stock].label : x.stock)}${x.taper ? ' — tapered: rip from ' + esc(fmtIn(x.taper[0])) + ' to ' + esc(fmtIn(x.taper[1])) : ''}</td></tr>`).join('')}
+      </tbody></table></section>`;
+  }
+  const hwName = (k) => (prices.items[k] ? prices.items[k].name : k);
+  const steps = stepsFor(p);
+  const instructions = `<section class="psheet">${head('Instructions')}
+    <p>${steps.length} steps. Do them in order. Tick each check before you move on.</p>
+    ${steps.map((st, i) => `<article class="pstep">
+      <h2>Step ${i + 1} of ${steps.length}: ${esc(st.title)}</h2>
+      <p class="picons">${[st.twoPeople ? '👥 Two people' : '', ...st.safety.map((s) => '⚠ ' + (SAFETY[s] || s)), st.permit ? '📋 Permit: ask the county' : '', st.electrician ? '⚡ Licensed electrician' : ''].filter(Boolean).map(esc).join(' · ')}</p>
+      <div class="ppic ${/framewrap|steppic-wrap/.test(stepPicture(st, p)) ? 'wide' : ''}">${stepPicture(st, p)}</div>
+      <ol class="words">${st.words.map((w) => `<li>${esc(w)}</li>`).join('')}</ol>
+      ${stepTable(st)}
+      ${st.list ? `<ul class="plist">${st.list.map((x) => `<li>☐ ${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${st.links ? `<p><small>${st.links.map((l) => `${esc(l.t)}: ${esc(l.u)}`).join('<br>')}</small></p>` : ''}
+      ${st.parts.length ? `<p><strong>Parts:</strong> ${st.parts.map((x) => `${esc(x.qty)}× ${esc(x.label)} ${esc(x.name)} (${esc(fmtFtIn(x.len))})`).join('; ')}</p>` : ''}
+      ${st.hardware.length ? `<p><strong>Hardware:</strong> ${st.hardware.map((h) => `${esc(h.qty)} ${esc(hwName(h.key))}`).join('; ')}</p>` : ''}
+      ${st.tools.length ? `<p><strong>Tools:</strong> ${st.tools.map((k) => esc(TOOLS[k] ? TOOLS[k].name : k)).join(', ')}</p>` : ''}
+      <p class="pcheck">☐ <strong>Check:</strong> ${esc(st.check)}</p>
+    </article>`).join('')}
+    <h2>Have a pro check this</h2><ul>${PRO_CHECK.map((x) => `<li>☐ ${esc(x)}</li>`).join('')}</ul>
+  </section>`;
+  const body = part === 'materials' ? materials : part === 'cuts' ? cuts : part === 'steps' ? instructions : cover + materials + cuts + instructions;
+  return `<div class="packet">${controls}${body}</div>`;
 }
 
 function screenInfo() {
@@ -508,18 +594,19 @@ async function dispose3d() {
 
 function render() {
   const [route, sub] = (location.hash.slice(1) || 'start').split('/');
-  const screen = SCREENS.find((s) => s.id === route) ? route : 'start';
+  const screen = route === 'print' ? 'print' : SCREENS.find((s) => s.id === route) ? route : 'start';
   document.querySelectorAll('#steps a').forEach((a) => {
     if (a.dataset.screen === screen) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   dispose3d();
-  const html = { start: screenStart, measure: screenMeasure, garage: screenGarage, compare: screenCompare, shop: screenShop, cut: screenCut, build: screenBuild, info: screenInfo }[screen]();
+  const html = screen === 'print' ? screenPrint(sub) : { start: screenStart, measure: screenMeasure, garage: screenGarage, compare: screenCompare, shop: screenShop, cut: screenCut, build: screenBuild, info: screenInfo }[screen]();
   const scrollY = window.scrollY;
   const sameScreen = app().dataset.screen === screen;
   app().dataset.screen = screen;
   app().innerHTML = html;
-  document.title = `${SCREENS.find((s) => s.id === screen).t} — Garage Ramp Planner`;
-  if (sub) { const t = document.getElementById('sec-' + sub); if (t) t.scrollIntoView(); }
+  document.title = `${screen === 'print' ? 'Print' : SCREENS.find((s) => s.id === screen).t} — Garage Ramp Planner`;
+  document.body.classList.toggle('printing', screen === 'print');
+  if (sub && screen !== 'print') { const t = document.getElementById('sec-' + sub); if (t) t.scrollIntoView(); }
   else if (sameScreen) window.scrollTo(0, scrollY);
   else { window.scrollTo(0, 0); const h = app().querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   if (screen === 'garage') show3dIfNeeded();

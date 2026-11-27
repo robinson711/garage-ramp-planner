@@ -247,7 +247,7 @@ test('every price has a source: item number + link, or an ESTIMATE / NOT PRICED 
 });
 
 /* ---------- instructions walk-through ---------- */
-for (const deck of ['wood', 'trex']) {
+for (const deck of ['wood', 'trex', 'untreated']) {
   test(`build guide covers every part, fastener and tool (${deck})`, () => {
     const plan = computePlan(project, prices, { ...defaultState(), option: 'ramp', deck });
     const steps = rampSteps(plan, deck);

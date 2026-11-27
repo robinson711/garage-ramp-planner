@@ -1,3 +1,5 @@
+import { fmtFtIn, fmtIn } from './geometry.js';
+import { boundsOf } from './ramp.js';
 // Step-by-step build guides, generated from the same parts list as the cut list and shopping list.
 
 export const TOOLS = {
@@ -25,84 +27,200 @@ export const TOOLS = {
 /** Picture specs are drawn by draw.js: { kind, ...params }. */
 function step(o) { return { parts: [], hardware: [], tools: [], twoPeople: false, safety: [], permit: false, electrician: false, ...o }; }
 
-/** Wood (or Trex-decked) ramp guide. plan = computePlan(...) for the ramp option. */
+/** Wood ramp guide, with every number taken from the plan. plan = computePlan(...) for the ramp option. */
 export function rampSteps(plan, deckLabel) {
+  const v = plan.v;
   const segs = plan.access.segs.filter((s) => s.kind !== 'floor');
+  const geom = plan.geom || [];
+  const G = (id) => geom.find((g) => g.id === id);
   const byLabel = (prefix) => plan.parts.filter((p) => p.label.startsWith(prefix + '-'));
   const ref = (p) => ({ label: p.label, name: p.name, qty: p.qty, len: p.len });
+  const L = fmtFtIn;
+  const slope = plan.access.slope;
+  const angle = (Math.atan(1 / slope) * 180) / Math.PI;
+  const deckId = plan.deckId;
+  const untreatedFraming = plan.parts.some((p) => p.stock === '2x6U');
   const S = [];
+
   S.push(step({ id: 'plan', title: 'Before you start', picture: { kind: 'checklist' },
-    words: ['Read every step first.', 'Call the county about a permit.', 'Tape-confirm every red measurement on the Measure screen.'],
+    words: [
+      'Read all the steps once, start to finish, before you buy anything.',
+      'Call Rutherford County Building Codes (615-898-7734). Ask whether a ramp inside an attached garage needs a permit, and whether they will inspect the frame.',
+      'Go to the Measure screen and tape every measurement that is not confirmed yet. The cut list stays locked until you do.',
+      'Print this packet. Keep the material list and the cut list with you at the store and at the saw.',
+      'Line up a helper for every step marked "Two people".',
+      'Plan for the house door being blocked: from the time the old steps come out until the top landing is built and decked, nobody uses this door.',
+      `Work in this order: mark the floor, cut everything, build the top landing, then each part going down the ramp (${segs.map((s) => s.id).join(', ')}), then deck boards, curbs, handrails, grip strips.`,
+    ],
     tools: ['tape'], safety: ['read'], permit: true,
-    check: 'I called Rutherford County Building Codes (615-898-7734) and know if a permit is needed.' }));
+    check: 'I called Rutherford County Building Codes (615-898-7734), I know if a permit is needed, and every measurement is confirmed.' }));
+
   S.push(step({ id: 'remove', title: 'Take out the old steps', picture: { kind: 'removeSteps' },
-    words: ['The steps are not fastened. Lift them away.', 'Keep the house door shut while there is a drop.'],
-    tools: ['pry', 'safety'], twoPeople: true, safety: ['gloves', 'fall'],
-    check: 'Old steps are out. Nobody can use the door until the top landing is built.' }));
-  S.push(step({ id: 'floor', title: 'Check the floor and mark the outline', picture: { kind: 'floorCheck' },
-    words: ['Measure the rise again at the ramp bottom spot.', 'Snap chalk lines for every landing and run.', 'No drilling into the floor. This ramp stands on its own.'],
-    tools: ['tape', 'level', 'chalk'], safety: ['nodrill'],
-    check: 'The rise at the ramp bottom matches the Measure screen (within 1/8 in). The outline is on the floor.' }));
+    words: [
+      'Lock the house door from the inside, or put a sign on it, so nobody steps out onto a drop.',
+      'The old steps are not fastened down. With a helper, lift them straight up and carry them away.',
+      'Sweep the floor where they stood. Look for anything stuck to the floor and pry it off gently. Do not chip the epoxy.',
+      `Measure from the floor to the top of the door threshold right at the door. Write it down. It must be ${fmtIn(v.rise)}. If it is off by more than 1/8 in, stop and change the rise on the Measure screen first: every height in this packet comes from it.`,
+    ],
+    tools: ['pry', 'tape', 'safety'], twoPeople: true, safety: ['gloves', 'fall'],
+    check: `The old steps are out and the rise at the door measures ${fmtIn(v.rise)}.` }));
+
+  const W = v.garageWidth, nw = v.notchWidth;
+  const rows = plan.access.segs.map((s) => {
+    const b = boundsOf(s.r);
+    return [s.id, s.label, `${L(b.y0)} to ${L(b.y1)}`, `${L(Math.max(0, b.x0 - nw))} to ${L(b.x1 - nw)}`, `${L(W - b.x1)} to ${L(W - b.x0)}`];
+  });
+  S.push(step({ id: 'floor', title: 'Mark the ramp on the floor', picture: { kind: 'floorLayout' },
+    words: [
+      'Every number in the table is to the OUTSIDE of the posts, the full space each part takes up.',
+      'For each part, measure out from the back wall and from the house-door wall (the wall the door is in) at two places, and make a pencil mark at each corner.',
+      'Snap a chalk line between the marks. Mark the part name (L0, R1 …) inside each box.',
+      'Check that each box is square: measure both diagonals. They should match within 1/4 in.',
+      'Check the window-wall column as a second check. If a number is off by more than 1/2 in, re-measure the room before you go on.',
+      'Lay a 4 ft level on the floor along each box. Where the ramp ends (the BOTTOM box), note any slope in the floor. If the floor drops more than 1/4 in there, enter the drop on the Measure screen.',
+      'Do not drill or nail into the floor. This ramp stands on its own and is held together by its frame.',
+    ],
+    table: { head: ['Part', 'What', 'From the back wall', 'From the house-door wall', 'From the window wall'], rows },
+    tools: ['tape', 'level', 'chalk', 'square'], safety: ['nodrill'],
+    check: 'Every box is on the floor, square (diagonals within 1/4 in), and matches the table.' }));
+
+  const toe = geom.find((g) => g.sFlat != null);
   S.push(step({ id: 'cut', title: 'Cut and label every part', picture: { kind: 'cutting' },
-    words: ['Use the Cut screen. One board at a time.', 'Write the part label on each piece.', 'Brush preservative on every cut end of treated wood.'],
+    words: [
+      'Use the printed cut list. Cut one board at a time, pieces left to right, as drawn. Each cut allows 1/8 in for the blade.',
+      'Write the part label (for example R1-J) on each piece in pencil, on the face that will be hidden.',
+      `Ramp joists (the parts labeled R…-J): cut both ends at ${angle.toFixed(1)}° from square, so the end is plumb (straight up and down) when the joist slopes 1 in every ${slope} in. Set the circular saw base or a speed square to ${angle.toFixed(1)}°. Cut one, hold it in place, check, then use it as a pattern for the rest.`,
+      ...(toe ? [`Tapered toe pieces (${toe.id}-T): mark the tall end ${fmtIn(toe.zTop - toe.sFlat / toe.slope - toe.deckThick)} and the thin end ${fmtIn(Math.max(0.125, toe.toeLowH))} on the board, snap a line between them, clamp a straight board as a fence and rip along the line. Rip one, check it on the floor, then copy it.`] : []),
+      'Posts: cut each post square to its listed length. The posts are cut long enough to carry the handrail. Do not trim them shorter.',
+      plan.parts.some((p) => /GC|^2x6$/.test(p.stock) || p.stock === 'deck') ? 'Brush wood preservative on every cut end and ripped face of TREATED wood (posts, beams, sleepers, toe pieces and any treated 2x6). Let it dry before you assemble.' : 'No preservative is needed on untreated wood.',
+      ...(untreatedFraming ? ['Keep untreated and treated pieces apart and labeled. Untreated wood only goes where the cut list says "UNTREATED".'] : []),
+    ],
     parts: plan.parts.map(ref), hardware: [{ key: 'copper', qty: 1 }],
-    tools: ['circ', 'ripguide', 'square', 'tape', 'sawhorses', 'brush', 'safety'], safety: ['eyes', 'ears', 'mask'],
-    check: 'Every part on the Cut screen is cut, labeled and end-treated.' }));
+    tools: ['circ', 'ripguide', 'square', 'tape', 'sawhorses', 'brush', 'clamps', 'safety'], safety: ['eyes', 'ears', 'mask'],
+    check: 'Every part on the cut list is cut, labeled, and its treated ends are brushed with preservative.' }));
+
   for (const s of segs) {
+    const g = G(s.id);
     const parts = [...byLabel(s.id)].filter((p) => !p.label.endsWith('-D') && !p.label.endsWith('-C'));
-    if (s.kind === 'landing') {
-      S.push(step({ id: 'frame-' + s.id, title: `Build the ${s.label.toLowerCase()} frame`, picture: { kind: 'landingFrame', seg: s.id },
-        words: ['Stand the posts plumb and brace them. One beam ply on each face of the posts, 2 bolts per ply end.', `Set joists on the beams 12 in apart. Top of joists: ${fmt(s.z - (plan.deckThick || 1))} above the floor.`, 'Blocking and a hold-down at every handrail post. Check level both ways.'],
-        parts: parts.map(ref), hardware: [{ key: 'bolt', qty: 'see list' }, { key: 'nut', qty: '1 per bolt' }, { key: 'washer', qty: '1 per bolt' }, { key: 'grk', qty: '2 per joist at each beam' }, { key: 'holdDown', qty: 'one per handrail post' }],
-        tools: ['drill', 'bit12', 'socket', 'hammer', 'level', 'clamps', 'tape'], twoPeople: true, safety: ['eyes', 'pinch'],
-        check: `The landing frame is level both ways and its joist tops are ${fmt(s.z - (plan.deckThick || 1))} above the floor.` }));
-    } else {
-      S.push(step({ id: 'frame-' + s.id, title: `Build ${s.label.toLowerCase()}`, picture: { kind: 'runFrame', seg: s.id },
-        words: ['Posts plumb and braced at the marked lines. Beam plies on both post faces, bolted.', 'Joists hang from the landing in hangers. Blocking and a hold-down at every post.', `Slope: 1 in down for every ${s.slopeN || plan.access.slope} in along. Never steeper.`],
-        parts: parts.map(ref), hardware: [{ key: 'hanger', qty: 'one per joist end at a landing' }, { key: 'sdScrew', qty: '10 per hanger' }, { key: 'bolt', qty: 'see list' }, { key: 'grk', qty: '2 per joist at each beam' }, { key: 'holdDown', qty: 'one per handrail post' }],
-        tools: ['drill', 'bit12', 'socket', 'level', 'clamps', 'tape'], twoPeople: true, safety: ['eyes', 'pinch'],
-        check: `Lay the level on the joists: it drops 1 in per ${plan.access.slope} in. Joists sit fully in hangers.` }));
+    if (s.kind === 'landing' && g) {
+      const linePos = Array.from({ length: g.nLines }, (_, k) => L(k * g.lineGap));
+      const joistPos = Array.from({ length: g.nJ }, (_, k) => L((k * (g.dy - 1.5)) / (g.nJ - 1)));
+      S.push(step({ id: 'frame-' + s.id, title: `Build the ${s.label.toLowerCase()} (${s.id})`, picture: { kind: 'landingFrame', seg: s.id },
+        words: [
+          `Build the joist box on the floor first. Stand the two rim joists (${s.id}-R, ${L(g.dy)} long) on edge, ${L(g.dx)} apart outside to outside.`,
+          `Put the ${g.nJ} joists (${s.id}-J, ${L(g.dx)} long) between the rims. Measured from one end of the rim, the near edge of each joist sits at ${joistPos.join(', ')} (the first and last joists are flush with the rim ends). Mark these on both rims first.`,
+          'Drive 2 structural screws through the rim into the end of every joist. Measure both diagonals of the box: when they match, the box is square.',
+          `Mark each post ${L(g.beamTop)} up from its bottom end. That mark is the TOP of the beam. Every post is ${L(g.fullPost)} long.`,
+          `There ${g.nLines === 1 ? 'is 1 beam line' : `are ${g.nLines} beam lines`}, at ${linePos.join(', ')} from the ${g.isTop ? 'house wall' : 'end of the joists'}. Each line has one post at each side of the box, just outside the outer joists.`,
+          `For each beam line: stand its two posts on their floor marks, clamp one beam ply (${s.id}-B) to each face of the two posts with its top on the marks, check it is level, then drill two 1/2 in holes through ply, post and ply at each post and bolt them (washer under each nut).`,
+          ...(g.middlePosts ? [`Stand a middle post (${s.id}-PM) under the middle of each inside beam, tight under it, and screw it to the beam plies with structural screws.`] : []),
+          `With your helper, lift the joist box onto the beams so the outer joists sit tight against the posts. The top of the joists must be ${fmtIn(g.joistTop)} above the floor${g.isTop ? `, so the finished deck is ${fmtIn(g.z)}: level with the threshold` : ''}.`,
+          'Check level in both directions. Shim nothing: if it is not level, loosen the beam bolts, move the plies and re-tighten.',
+          'Bolt every post to the outer joist next to it with 2 bolts. Then drive 2 structural screws down through each joist into each beam it crosses.',
+          `At every post, fit a blocking piece (${s.id}-BK) between the outer joist and the next joist, and install a hold-down (Simpson DTT2Z) from the post to the blocking, as its instructions show.`,
+        ],
+        table: { head: ['What', 'Size or height'], rows: [
+          ['Deck top (finished)', fmtIn(g.z)], ['Joist top', fmtIn(g.joistTop)], ['Beam top', fmtIn(g.beamTop)], ['Post length (floor to rail top)', L(g.fullPost)],
+          ['Joist box (outside)', `${L(g.dx)} × ${L(g.dy)}`], ['Joists', `${g.nJ}, about ${fmtIn(g.spacing)} apart`], ['Beam lines', `${g.nLines}, ${L(g.lineGap)} apart`]] },
+        parts: parts.map(ref), hardware: [{ key: 'bolt', qty: 'see list' }, { key: 'nut', qty: '1 per bolt' }, { key: 'washer', qty: '1 per bolt' }, { key: 'grk', qty: '2 per joist end and 2 per joist at each beam' }, { key: 'holdDown', qty: 'one per post' }],
+        tools: ['drill', 'bit12', 'socket', 'hammer', 'level', 'clamps', 'tape', 'square'], twoPeople: true, safety: ['eyes', 'pinch'],
+        check: `The landing is level both ways, the joist tops are ${fmtIn(g.joistTop)} above the floor, and every post is bolted and has its hold-down.` }));
+    } else if (g) {
+      const postRows = g.posts.map((p) => {
+        const ln = g.lines.find((l) => Math.abs(l.s - p.s) < 0.01);
+        const under = !ln ? 'handrail post only' : ln.type === 'beam' ? `beam, top at ${fmtIn(ln.beamTop)}` : ln.type === 'block' ? `block under each joist, ${fmtIn(ln.joistBottom)} tall` : ln.type === 'sleeper' ? 'joists rest on the floor sleeper' : 'none';
+        return [p.label, L(p.s), L(p.h), fmtIn(g.zTop - p.s / slope), under];
+      });
+      const check24 = (24 / slope);
+      S.push(step({ id: 'frame-' + s.id, title: `Build ${s.label.toLowerCase()} (${s.id})`, picture: { kind: 'runFrame', seg: s.id },
+        words: [
+          `This run goes down 1 in for every ${slope} in along the floor. Its deck starts at ${fmtIn(g.zTop)} at the top and ends at ${fmtIn(g.zBot)}.`,
+          `On the floor, mark the post centers along both long sides of the ${s.id} box, measured from the top end (the landing side). The table lists them.`,
+          `Stand each pair of posts. Mark the beam top on posts that carry a beam (see the table), clamp a beam ply to each face of the pair with its top on the marks, check it is level side to side, then drill and bolt it like the landing beams.`,
+          ...(g.hangTop ? [`Fasten a joist hanger to the face of the landing above for each of the ${g.nJ} joists, ${fmtIn(g.spacing)} apart center to center, using the hanger's own screws. Each joist top must be flush with the landing joist tops.`] : []),
+          `Set the ${g.nJ} joists (${s.id}-J) in the hangers and across the beams. Fill every hole in each hanger with the connector screws.`,
+          ...(g.hangBottom ? ['At the bottom end, the joists hang from the next landing in the same way: build that landing before you fix these ends, or hold them on a temporary support.'] : []),
+          ...(g.lines.some((l) => l.type === 'block') ? [`Where the table says "block", stand a ground-contact block under every joist and toe-screw it to the joist.`] : []),
+          ...(g.sFlat != null ? [`Near the bottom, the joists get too low for 2x6. Lay the flat sleeper (${s.id}-S) on the floor ${L(g.sFlat)} from the top end, set the tapered toe pieces (${s.id}-T) on it, and join each toe to its joist with a splice block (${s.id}-SP) and structural screws.`] : []),
+          'Bolt each post to the outer joist beside it with 2 bolts. Drive 2 structural screws down through each joist into each beam.',
+          `Fit blocking (${s.id}-BK) and a hold-down at every post, like the landing.`,
+          `Check the slope: set a 2 ft level on the joists with one end on a ${fmtIn(check24)} block. The bubble should be centered. Steeper than that is not allowed.`,
+        ],
+        table: { head: ['Post', 'From the top end', 'Post length', 'Deck height there', 'Under the joists'], rows: postRows },
+        parts: parts.map(ref), hardware: [{ key: 'hanger', qty: 'one per joist end at a landing' }, { key: 'sdScrew', qty: '10 per hanger' }, { key: 'bolt', qty: 'see list' }, { key: 'nut', qty: '1 per bolt' }, { key: 'washer', qty: '1 per bolt' }, { key: 'grk', qty: '2 per joist at each beam' }, { key: 'holdDown', qty: 'one per post' }],
+        tools: ['drill', 'bit12', 'socket', 'level', 'clamps', 'tape', 'square'], twoPeople: true, safety: ['eyes', 'pinch'],
+        check: `A 2 ft level with a ${fmtIn(check24)} block under its low end reads level on the joists, and every joist sits fully in its hanger.` }));
     }
   }
+
+  const isTrex = deckId === 'trex', isUntreated = deckId === 'untreated';
   S.push(step({ id: 'deck', title: `Lay the deck boards (${deckLabel})`, picture: { kind: 'decking' },
-    words: ['Boards across the ramp.', plan.deckId === 'trex' ? 'Gap 3/16 in between Trex boards (Trex rule).' : 'Gap 1/8 in between boards.', '2 screws at every joist. Screw heads flush.'],
-    parts: plan.parts.filter((p) => p.label.endsWith('-D')).map(ref), hardware: [{ key: plan.deckId === 'trex' ? 'trexScrew' : 'deckScrew', qty: '2 per board per joist' }],
+    words: [
+      'Start at the top landing, against the house wall, and work down the ramp.',
+      `First board: hold it against the threshold. Its top must be no more than 1/2 in below the top of the threshold, and never above it.`,
+      'Boards go ACROSS the ramp (at right angles to the joists). On the landings they run the same way as the rim joists.',
+      isTrex ? 'Leave a 3/16 in gap between Trex boards (a 3/16 in drill bit makes a good spacer). Trex boards are not strong enough to span more than 16 in; here the joists are 12 in apart.' : 'Leave a 1/8 in gap between boards (a 16d nail makes a good spacer).',
+      isUntreated ? 'Lay each untreated 2x6 bark side up (look at the end grain: the rings should curve like a frown). Use 3 in screws.' : 'Screw heads go flush with the surface, never sticking up.',
+      'Two screws where every board crosses every joist, 3/4 in in from each edge of the board. Drill a small pilot hole for any screw within 2 in of a board end.',
+      'Boards end flush with the outside of the outer joists. Trim the last board on each part to fit.',
+    ],
+    parts: plan.parts.filter((p) => p.label.endsWith('-D')).map(ref), hardware: [{ key: isTrex ? 'trexScrew' : isUntreated ? 'deckScrew3' : 'deckScrew', qty: '2 per board per joist' }],
     tools: ['drill', 'tape', 'square'], safety: ['eyes'],
-    check: 'No board rocks, no screw head sticks up, no gap wider than 1/2 in. The top landing meets the threshold with 1/2 in lip or less.' }));
+    check: 'No board rocks, no screw head sticks up, the gaps are even, and the top landing meets the threshold with a 1/2 in lip or less.' }));
+
   S.push(step({ id: 'curbs', title: 'Add the curbs', picture: { kind: 'curb' },
-    words: ['2x6 on edge along both sides.', 'Screw into each post, and down into the rim joist every 16 in.', 'Leave the deck board gaps open so water drains.'],
+    words: [
+      'A curb is a 2x6 standing on edge on top of the deck boards, along each open side. It stops a cane tip or walker foot from sliding off the edge.',
+      'Set each curb flush with the outside edge of the deck, tight against the posts.',
+      'Drive 2 structural screws through the curb into each post, and 1 screw down through the curb and the deck into the outer joist every 16 in.',
+      'Where two curbs meet at a landing corner, butt them tight and screw them together.',
+    ],
     parts: plan.parts.filter((p) => p.label.endsWith('-C')).map(ref), hardware: [{ key: 'grk', qty: '2 per post + 1 every 16 in' }],
-    tools: ['drill', 'clamps'], safety: ['eyes'],
-    check: 'A 4 in ball cannot roll off any edge.' }));
+    tools: ['drill', 'clamps', 'tape'], safety: ['eyes'],
+    check: 'Every open edge has a curb, and none of them moves when you kick it.' }));
+
   S.push(step({ id: 'rails', title: 'Put up the handrails', picture: { kind: 'handrail' },
-    words: [`Rail top ${plan.v.handrailHeight} in above the ramp surface (34–38 in allowed).`, 'Bracket on every post.', 'Rails reach 12 in past the top and bottom of each run.', 'Both sides.'],
+    words: [
+      `On every post, measure ${fmtIn(v.handrailHeight)} straight up from the deck surface right beside the post. Mark it. That mark is the TOP of the rail.`,
+      'Hold a bracket so the rail will sit on the mark, and screw the bracket to the post.',
+      'Lay the round rail in the brackets. Where two pieces meet, slide a splice sleeve in and push both ends together.',
+      'At the bottom of each run, let the rail run 12 in past the last post, then cut it with a hacksaw. File the cut smooth and push on an end cap.',
+      'Screw each bracket strap closed around the rail. Rails go on both sides of every run and landing.',
+    ],
     hardware: [{ key: 'rail', qty: 'see list' }, { key: 'railSleeve', qty: 'one per joint' }, { key: 'railCap', qty: 'one per rail end' }, { key: 'bracket', qty: 'one per post' }],
     tools: ['drill', 'hacksaw', 'level', 'tape'], twoPeople: true, safety: ['eyes', 'gloves'],
-    check: 'Lean hard on the rail at its weakest spot. It does not move. Ends are smooth and capped.' }));
-  S.push(step({ id: 'grip', title: 'Grip, toe ramp and light', picture: { kind: 'grip' },
-    words: ['Grip strip across the ramp every foot.', 'Rubber threshold ramp at the bottom.', 'Light over the ramp.'],
+    check: `The rail top is ${fmtIn(v.handrailHeight)} above the deck at every post. Lean hard on it at its weakest spot: it does not move. Every end is smooth and capped.` }));
+
+  S.push(step({ id: 'grip', title: 'Grip strips, bottom transition and light', picture: { kind: 'grip' },
+    words: [
+      'Clean the deck. Cut grip strip pieces as long as the ramp is wide.',
+      'Stick one across the ramp every 12 in on the runs, and two on each landing. Press them down hard.',
+      'At the bottom, put the rubber threshold ramp where the deck meets the floor, so there is no lip to catch a toe or walker foot.',
+      'Put the motion light where it shines on the whole ramp.',
+    ],
     hardware: [{ key: 'grip', qty: 'see list' }, { key: 'toeRamp', qty: 1 }, { key: 'light', qty: 1 }],
     tools: ['tape'], safety: ['slip'],
     check: 'Wet the surface with a damp mop: shoes, cane tips and walker feet do not slip. The bottom has no lip over 1/4 in.' }));
+
   S.push(step({ id: 'inspect', title: 'Final check', picture: { kind: 'inspect' },
-    words: ['Go down the list on the right.', 'Have a pro look before anyone uses it.'],
+    words: ['Go down the list. Fix anything that fails before anyone uses the ramp.', 'Have a building official or contractor look at it before anyone uses it.'],
     tools: ['tape', 'level'], safety: ['read'],
     check: 'Every line on the final-check list passes.',
     list: [
-      `Slope: every run 1:${plan.access.slope} or gentler (measure 1 in drop per ${plan.access.slope} in).`,
-      `Clear width between handrails at least ${plan.v.clearWidth} in everywhere.`,
-      `Landings are level and at least ${plan.v.landingLength} x ${plan.v.landingLength} in clear; ${plan.v.doorLanding} in of level space in front of the door.`,
+      `Slope: every run 1:${slope} or gentler (measure 1 in drop per ${slope} in).`,
+      `Clear width between handrails at least ${v.clearWidth} in everywhere.`,
+      `Landings are level and at least ${v.landingLength} x ${v.landingLength} in clear; ${v.doorLanding} in of level space in front of the door.`,
       'Lip at the house door threshold 1/2 in or less.',
-      'Handrails 34–38 in high, both sides, continuous, 12 in extensions.',
+      `Handrails ${fmtIn(v.handrailHeight)} high, both sides, continuous, ends capped, 12 in past the bottom.`,
       'Curbs on every open edge.',
       'No wobble when two people rock the ramp.',
       'Grip strips in place; surface not slippery when wet.',
       'Light works.',
       'Water heater, filter and electrical panel still have their clear space.',
-      'Car parks and all doors open as the Garage screen shows.',
+      'Car parks on its marks and all doors open as the Garage screen shows.',
     ] }));
   S.push(step({ id: 'upkeep', title: 'Upkeep', picture: { kind: 'upkeep' },
-    words: ['Monthly: tighten loose screws, check rails.', 'Yearly: re-tighten bolts; replace worn grip strip.', 'Keep the ramp clear of clutter.'],
+    words: ['Every month: look for loose screws and wobbly rails, and tighten them.', 'Every year: re-tighten every bolt, and replace worn grip strip.', 'Keep the ramp clear of clutter, and wipe up water the car drips near it.'],
     tools: ['drill', 'socket'], check: 'Upkeep dates are on the calendar.' }));
   return S;
 }

@@ -120,7 +120,7 @@ export function computePlan(project, prices, state) {
   const car = carFor(v, state);
   const problems = evaluate(v, access, car);
   const warnings = access.type === 'ramp' ? rampProblems(v, access).filter((p) => p.severity === 'warn') : [];
-  let parts = [], boards = [], lines = [], hardware = [];
+  let parts = [], boards = [], lines = [], hardware = [], geom = [];
   if (access.type === 'ramp' && state.option === 'ramp') {
     const rp = rampParts(v, access, state.deck, state.framing || 'treated');
     parts = rp.parts; hardware = rp.hardware;
@@ -128,6 +128,7 @@ export function computePlan(project, prices, state) {
     lines = shoppingLines(boards, hardware, prices);
     lines.push(lineFor('permit', 1, prices, 'Ask the county whether the ramp needs a permit'));
     warnings.push(...rp.ctx.warnings);
+    geom = rp.ctx.geom;
   } else if (state.option === 'lift') {
     lines = liftLines(prices, state.liftVariant);
     warnings.push(...liftWarnings(v, access, car, state));
@@ -138,7 +139,7 @@ export function computePlan(project, prices, state) {
     warnings.push({ code: 'park-tight', msg: 'Tight fit: the car must park in one spot, within about 2 in front to back and 5 in side to side. The nose stops about 2 in from the top landing. Put a wheel stop on the floor and paint a mark for the driver-side mirror. The driver walks to the ramp behind the car, along the garage door (about 2 ft of room).' });
   }
   const t = totals(lines, { taxRate: v.taxRate, contingency: v.contingency, overrides: state.priceOverrides || {} });
-  return { deckId: state.deck, deckThick: DECKING[state.deck].thick, option: state.option, v, access, car, problems, warnings, parts, boards, hardware, money: t, room: roomPolygon(v), zones: fixedZones(v), door: houseDoor(v), K: rampConstants(v), unconfirmed: unconfirmed(project, state) };
+  return { deckId: state.deck, deckThick: DECKING[state.deck].thick, option: state.option, v, access, car, problems, warnings, parts, boards, hardware, money: t, geom, room: roomPolygon(v), zones: fixedZones(v), door: houseDoor(v), K: rampConstants(v), unconfirmed: unconfirmed(project, state) };
 }
 
 /** Honest notes for the lift layout: how tight the car is, and what the maker must confirm. */
@@ -179,7 +180,7 @@ export function compareAll(project, prices, state) {
   const variants = [
     { option: 'ramp', slope: 11, deck: 'wood', rampShape: 'l', name: 'Wood L-ramp 1:11, treated deck boards' },
     { option: 'ramp', slope: 11, deck: 'trex', rampShape: 'l', name: 'Wood L-ramp 1:11, Trex deck boards' },
-    { option: 'ramp', slope: 11, deck: 'wood', framing: 'untreated', rampShape: 'l', name: 'Wood L-ramp 1:11, untreated framing, treated deck boards' },
+    { option: 'ramp', slope: 11, deck: 'untreated', framing: 'untreated', rampShape: 'l', name: 'Wood L-ramp 1:11, untreated framing and untreated deck boards' },
     { option: 'alum', slope: 11, rampShape: 'l', name: 'Aluminum modular L-ramp 1:11 (new kit)' },
     { option: 'ramp', slope: 12, deck: 'wood', rampShape: 'u', name: 'Wood U-ramp 1:12, treated deck boards' },
     { option: 'lift', liftVariant: 'side', name: 'Platform lift, 90-degree exit (new)' },

@@ -26,7 +26,9 @@ A static site, published with GitHub Pages from `main`, root folder. There is no
 - Wood ramp framing: 2x6 joists at 12 in on center; support lines at 48 in or less; doubled 2x6 beams (one ply on each post face, lapped and bolted), middle posts under inside landing beams; 4x4 ground-contact posts at 48 in or less with blocking and a hold-down each; ground-contact lumber wherever wood meets concrete or comes within 6 in of it (a warning, because Ground Contact 2x6 was not priced).
 - An independent review (2026-11-27) drove these framing fixes, the lift warnings (0.4 in mirror margin, footprint from another model, 90-degree exit door opening) and the unknown-price lines. Fasteners must be hot-dip galvanized or stainless.
 - The ramp is freestanding, with no drilling into the slab.
-- Decking is offered as treated 5/4x6 or Trex Enhance Basics (3/16 in gap, add grip strips).
+- Decking is offered as treated 5/4x6, Trex Enhance Basics (3/16 in gap, add grip strips), or untreated 2x6 laid flat (indoor, 1/8 in gap, 3 in deck screws; price unknown until typed on the Shop screen).
+- Landing posts are all full height (no short posts).
+- Printing: `#print` is the whole build packet (cover, material list, tools, cut list, numbered steps, pro check); `#print/materials`, `#print/cuts` and `#print/steps` print one part. Letter size, one section per page. While the plan is not confirmed, a PREVIEW watermark shows.
 - **Finding (walking rules):** no 1:12 ramp fits with the Palisade parked inside. The 1:11 **L-shaped ramp** fits: out of the door toward the window wall (77 in run), turn, then down the window wall. The car pulls in at x 111.75, y 58.4, within about 2 in each way; the driver walks behind the car. The site recommends this ramp. The 1:12 U ramp fits only an empty garage. The 90-degree lift is listed for later. Check `tests/flow.test.js`.
 - **Right-turn ramps (checked 2026-11-27):** turning right out of the door puts the first run at x 103.6–147, right where the car must park, so neither right-turn shape fits with the car inside at any slope (the car plus both door spaces would need about 27 in more width). Straight right never fits, even in an empty garage. "Right turn, then turn by the water heater" fits an empty garage only at 1:9 or 1:8. Both are offered as shapes so the owner can see them.
 - Water heater space: the owner says about 3 ft at the right end of the heater wall is clear, so `heaterRight` is 67.6 (owner ESTIMATE). This gives the car about 5 in of side play at the L-ramp spot (x 109.25).
@@ -42,5 +44,5 @@ A static site, published with GitHub Pages from `main`, root folder. There is no
 - `js/materials.js`: framing parts, cut packing (1/8 in kerf) and prices.
 - `js/plan.js`: `computePlan()`, which produces everything the site shows, plus `compareAll()`.
 - `js/steps.js`: build guides. `js/content.js`: sources, rules, glossary and used listings.
-- `js/draw.js`: SVG drawings. `js/view3d.js`: the 3D view. `js/scan.js`: in-browser scan reader.
+- `js/draw.js`: SVG drawings. `js/framedraw.js`: dimensioned framing drawings (from above and from the side) for each run and landing, built from `plan.geom`. `js/view3d.js`: the 3D view. `js/scan.js`: in-browser scan reader.
 - `js/app.js`: the 8-screen interface. State is kept in localStorage under `grp-state-v1`.

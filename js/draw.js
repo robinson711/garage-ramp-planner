@@ -1,6 +1,7 @@
 // SVG drawings: garage top view, measurement pictures, step pictures, cut diagrams.
 import { corners, fmtFtIn, fmtIn } from './geometry.js';
 import { boundsOf } from './ramp.js';
+import { runPlan, runSide, landingPlan, landingSide } from './framedraw.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const poly = (pts, attrs) => `<polygon points="${pts.map((p) => p.map((n) => n.toFixed(2)).join(',')).join(' ')}" ${attrs}/>`;
@@ -202,9 +203,13 @@ export function stepPicture(st, plan) {
   const k = st.picture.kind;
   const icon = (body, label) => `<svg viewBox="0 0 400 260" class="steppic" role="img" aria-label="${esc(label)}">${body}</svg>`;
   switch (k) {
+    case 'floorLayout': return `<div class="steppic-wrap">${topView(plan, { showCar: false, bad: new Set() })}</div>`;
     case 'landingFrame':
     case 'runFrame': {
+      const g = (plan.geom || []).find((x) => x.id === st.picture.seg);
       const hl = new Set([st.picture.seg]);
+      const key = `<div class="keymap">${topView(plan, { highlight: hl, showCar: false, bad: new Set() }).replace(`data-seg="${st.picture.seg}"`, `data-seg="${st.picture.seg}" class="hl"`)}<p class="hint">Where ${esc(st.picture.seg)} is (outlined)</p></div>`;
+      if (g) return `<div class="framewrap">${key}<figure><figcaption>From above</figcaption>${g.kind === 'run' ? runPlan(g) : landingPlan(g)}</figure><figure><figcaption>From the side</figcaption>${g.kind === 'run' ? runSide(g, plan.v.handrailHeight) : landingSide(g, plan.v.handrailHeight)}</figure></div>`;
       return `<div class="steppic-wrap">${topView(plan, { highlight: hl, showCar: false, bad: new Set() }).replace(`data-seg="${st.picture.seg}"`, `data-seg="${st.picture.seg}" class="hl"`)}${k === 'runFrame' ? sideDetail() : landingDetail()}</div>`;
     }
     case 'removeSteps': return icon(`<rect x="20" y="40" width="120" height="200" fill="var(--house)"/><rect x="150" y="190" width="60" height="50" fill="var(--landing)" stroke="var(--ink)"/><rect x="150" y="140" width="40" height="50" fill="var(--landing)" stroke="var(--ink)"/><rect x="150" y="100" width="20" height="40" fill="var(--landing)" stroke="var(--ink)"/><path d="M230 160 C 280 120, 300 120, 340 150" stroke="var(--measure)" stroke-width="8" fill="none" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--measure)"/></marker></defs><text x="290" y="110" class="lbl big">LIFT OUT</text>`, 'Lift the old steps out');
