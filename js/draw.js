@@ -44,8 +44,10 @@ export function topView(plan, opts = {}) {
     const bad = opts.bad && opts.bad.has(s.id);
     parts.push(rectSvg(s.r, `fill="${fill}" stroke="${bad ? 'var(--bad)' : 'var(--ink)'}" stroke-width="${bad ? 3 : 1.2}" ${s.kind === 'floor' ? 'stroke-dasharray="5 4"' : ''} data-seg="${s.id}"`));
     const b = boundsOf(s.r);
-    const label = s.kind === 'run' ? `${s.id} ↓ ${fmtIn(s.zTop)}→${fmtIn(s.zBot)}` : s.kind === 'landing' ? `${s.id} ${fmtIn(s.z)}` : s.kind === 'lift' ? 'LIFT' : 'BOTTOM';
-    parts.push(`<text x="${(b.x0 + b.x1) / 2}" y="${(b.y0 + b.y1) / 2 + 4}" class="lbl small" text-anchor="middle">${esc(label)}</text>`);
+    // Two short lines so labels stay inside narrow 36 in landings.
+    const lines = s.kind === 'run' ? [`${s.id} ↓`, `${fmtIn(s.zTop).replace(/ in$/, "")}→${fmtIn(s.zBot)}`] : s.kind === 'landing' ? [s.id, fmtIn(s.z)] : [s.kind === 'lift' ? 'LIFT' : 'BOTTOM'];
+    const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2 + 4 - (lines.length - 1) * 6;
+    parts.push(`<text x="${cx}" y="${cy}" class="lbl small" text-anchor="middle">${lines.map((t, i) => `<tspan x="${cx}" dy="${i ? 12 : 0}">${esc(t)}</tspan>`).join('')}</text>`);
     if (s.kind === 'run') parts.push(arrowFor(s));
   }
   // Car.
