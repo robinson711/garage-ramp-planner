@@ -23,7 +23,8 @@ A static site, published with GitHub Pages from `main`, root folder. There is no
 - Design to 1:12. 1:10 is allowed only with a NOT ADA warning. Never steeper.
 - Clear width is 36 in. Landings are 60 in long, with 60x60 at turns.
 - Live load is 100 psf. Rails take a 200 lb point load. The planner uses 600 lb for users plus equipment.
-- Wood ramp framing: 2x6 joists at 12 in on center; support lines at 48 in or less; 4x4 ground-contact posts; ground-contact lumber wherever wood meets concrete.
+- Wood ramp framing: 2x6 joists at 12 in on center; support lines at 48 in or less; doubled 2x6 beams (one ply on each post face, lapped and bolted), middle posts under inside landing beams; 4x4 ground-contact posts at 48 in or less with blocking and a hold-down each; ground-contact lumber wherever wood meets concrete or comes within 6 in of it (a warning, because Ground Contact 2x6 was not priced).
+- An independent review (2026-11-27) drove these framing fixes, the lift warnings (0.4 in mirror margin, footprint from another model, 90-degree exit door opening) and the unknown-price lines. Fasteners must be hot-dip galvanized or stainless.
 - The ramp is freestanding, with no drilling into the slab.
 - Decking is offered as treated 5/4x6 or Trex Enhance Basics (3/16 in gap, add grip strips).
 - **Finding:** no 1:12 or 1:10 ramp fits with the Palisade parked inside. The U-shaped 1:12 ramp fits only in an empty garage.

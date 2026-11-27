@@ -106,8 +106,11 @@ export function computePlan(project, prices, state) {
     parts = rp.parts; hardware = rp.hardware;
     boards = packCuts(parts, 0.125);
     lines = shoppingLines(boards, hardware, prices);
+    lines.push(lineFor('permit', 1, prices, 'Ask the county whether the ramp needs a permit'));
+    warnings.push(...rp.ctx.warnings);
   } else if (state.option === 'lift') {
-    lines = liftLines(prices);
+    lines = liftLines(prices, state.liftVariant);
+    warnings.push(...liftWarnings(v, access, car, state));
   } else if (state.option === 'alum') {
     lines = [lineFor('ezU', 1, prices, 'Kit sized for a 24 ft U-shaped ramp with top and turn-back landings')];
   }
@@ -115,9 +118,31 @@ export function computePlan(project, prices, state) {
   return { deckId: state.deck, deckThick: DECKING[state.deck].thick, option: state.option, v, access, car, problems, warnings, parts, boards, hardware, money: t, room: roomPolygon(v), zones: fixedZones(v), door: houseDoor(v), K: rampConstants(v), unconfirmed: unconfirmed(project, state) };
 }
 
-export function liftLines(prices) {
+/** Honest notes for the lift layout: how tight the car is, and what the maker must confirm. */
+export function liftWarnings(v, access, car, state) {
+  const W = [];
+  const lift = access.segs.find((s) => s.kind === 'lift');
+  if (car && lift) {
+    const lx0 = lift.r.cx - lift.r.w / 2, lx1 = lift.r.cx + lift.r.w / 2, ly1 = lift.r.cy + lift.r.h / 2;
+    const mx0 = car.x - v.mirrorEach, mx1 = car.x + car.W + v.mirrorEach;
+    if (ly1 > car.y) {
+      const gap = mx0 >= lx1 ? mx0 - lx1 : lx0 >= mx1 ? lx0 - mx1 : 0;
+      if (gap < 6) W.push({ code: 'tight', msg: `Tight: driving in or out, the mirror passes only ${gap.toFixed(1)} in from the lift. The mirror size (${v.mirrorEach} in) is an ESTIMATE and the lift size is from a different model. Tape both before buying. A slightly bigger mirror or lift means it does NOT fit.` });
+    }
+  }
+  W.push({ code: 'lift-size', msg: `The lift footprint (${v.liftFootW} x ${v.liftFootL} in) comes from the Harmar RPL400 listing, not the Hercules 750 that is priced. Get the Hercules footprint and the tower position from the seller.` });
+  if (state.liftVariant === 'side') W.push({ code: 'lift-door', msg: 'With a 90-degree exit the rider ends up beside the house door, not in front of it. Opening a door from the side needs more room than the platform gives. Plan on a power door opener, or a helper opening the door first, and confirm with the seller where the exit gate sits against the door opening.' });
+  W.push({ code: 'lift-rise', msg: 'The lift\'s minimum rise and whether a homeowner may install it are not published. Get both in writing from the seller.' });
+  return W;
+}
+
+export function liftLines(prices, variant = 'side') {
   return [
     lineFor('liftHercules', 1, prices, 'The lift itself'),
+    ...(variant === 'side' ? [lineFor('lift90', 1, prices, '90-degree exit option')] : []),
+    lineFor('liftAnchors', 1, prices, 'Anchors, only after the slab check'),
+    lineFor('liftElectric', 1, prices, 'Power for the lift (flagged, labor not priced)'),
+    lineFor('permit', 1, prices, 'Lift permit and inspection'),
     lineFor('liftFreight', 1, prices, 'Delivery'),
     lineFor('liftGate', 1, prices, 'Stops anyone stepping out of the house door when the lift is down'),
     lineFor('grip', 1, prices, 'Grip strip on the floor where the wheelchair turns onto the lift'),

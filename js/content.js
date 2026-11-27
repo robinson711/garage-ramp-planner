@@ -60,6 +60,7 @@ export const RULES = [
   { rule: 'Door between garage and house: solid wood 1-3/8 in, solid or honeycomb-core steel 1-3/8 in, or 20-minute rated; model code says self-closing.', src: 'IRC R302.5.1 (not read)', verified: false },
   { rule: 'Electrical panel working space 36 in deep in front.', src: 'NEC 110.26 (not read)', verified: false },
   { rule: 'Tennessee state rules for home platform lifts.', src: 'Not found; ask the county and the TN Dept. of Labor elevator unit', verified: false },
+  { rule: 'Handrail post hold-downs, the fence top rail used as a handrail, and the hanger type at the 1:12 slope have not been checked by an engineer.', src: 'Planner design choice', verified: false },
   { rule: 'Trex on a wheelchair ramp: Trex publishes no ramp or wet slip numbers. We add grip strips.', src: 'Trex Installation Guide (no ramp data)', verified: false },
 ];
 
@@ -82,6 +83,7 @@ export const PRO_CHECK = [
   'Ask the county whether a permit is needed (ramp: probably; lift: very likely, plus an electrical permit for new wiring).',
   'Ask the builder or the county whether the slab is post-tensioned before ANY drilling or cutting into the floor.',
   'A licensed electrician for any new circuit or outlet for the lift.',
+  'Wood ramp: have a pro check the handrail posts and hold-downs (200 lb push on the rail), the doubled beams, the tapered toe at the bottom, and that the fence top rail is strong enough as a handrail.',
   'The lift maker or dealer should confirm in writing: the 23-1/2 in rise is in range, the 90-degree exit works on this door side, and homeowner install keeps the warranty.',
   'Gas water heater: keep its clear space and its air supply. Ask a plumber or the gas company if anything near it changes.',
   'Door to the house: model code (IRC R302.5.1) calls for this door to be self-closing. The owner has decided not to add a closer. Keep the door itself as it is (do not swap it for a hollow door or cut a pet door into it).',

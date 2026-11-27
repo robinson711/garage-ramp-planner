@@ -49,12 +49,10 @@ export function buildLayout(v, spec) {
       const x0 = leg.align === 'b' ? b.x1 - W : b.x0;
       rr = dy > 0 ? rect(x0, b.y1, W, leg.run) : rect(x0, b.y0 - leg.run, W, leg.run);
     }
-    const zTop = z, zBot = z - (leg.run / slope) * (rise / v.rise) * (v.rise / rise) ; // rise per run
     const drop = leg.run / slope;
     const run = { kind: 'run', id: 'R' + (i + 1), label: `Ramp run ${i + 1}`, r: rr, dir: leg.dir, run: leg.run, zTop: z, zBot: Math.max(0, z - drop) };
     segs.push(run);
     z = Math.max(0, z - drop);
-    if (z > 30.0001 + 0 && false) { /* placeholder: per-run rise limit checked below */ }
     const rb = boundsOf(rr);
     if (i < legs.length - 1) {
       // Turn landing at the end of this run.
@@ -103,9 +101,12 @@ export function rampProblems(v, layout) {
   const K = layout.K;
   if (layout.slope < 10) P.push({ code: 'too-steep', severity: 'stop', msg: `Slope 1:${layout.slope} is steeper than 1:10. This planner never allows that.` });
   else if (layout.slope < 12) P.push({ code: 'not-ada', severity: 'warn', msg: `Slope 1:${layout.slope} is steeper than the ADA 1:12 and harder to push. ADA allows 1:10 only for rises of 6 in or less.` });
-  if (v.landingLength < 36) P.push({ code: 'landing-code', msg: `Landings of ${v.landingLength} in are below the 36 in code minimum (IRC R311.8.2).` });
+  if (v.landingLength < 36) P.push({ code: 'landing-code', msg: `Landings of ${v.landingLength} in are below the 36 in code minimum (IRC R311.8.2, from a county summary: UNVERIFIED).` });
   else if (v.landingLength < 60) P.push({ code: 'landing-short', msg: `Landings of ${v.landingLength} in are shorter than the 60 in target (ADA 405.7.3).` });
   if (K.clear < 36) P.push({ code: 'narrow', msg: `Clear width ${K.clear} in is less than 36 in.` });
+  if (v.handrailHeight < 34 || v.handrailHeight > 38) P.push({ code: 'rail-height', msg: `Handrail height ${v.handrailHeight} in is outside 34–38 in (ADA 505.4).` });
+  if (v.thresholdLip > 0.5) P.push({ code: 'lip', msg: `A ${v.thresholdLip} in lip at the door is more than the 1/2 in allowed (ADA 404.2.5).` });
+  P.push({ code: 'clear-check', severity: 'warn', msg: `The 36 in clear width assumes each handrail and bracket sticks out ${K.railProj} in past the post line (UNVERIFIED: measure the bracket you buy; if it sticks out more, widen the ramp).` });
   for (const s of layout.segs) {
     if (s.kind === 'run' && s.zTop - s.zBot > 30.0001) P.push({ code: 'run-rise', msg: `${s.label} rises ${(s.zTop - s.zBot).toFixed(1)} in. ADA allows 30 in max per run.` });
     const o = outsideAmount(s.r, poly);

@@ -3,35 +3,363 @@
   "checked": "2026-11-26",
   "store": "Lowe's Murfreesboro #0659",
   "items": {
-    "2x6x8":   { "name": "Severe Weather 2x6x8 #2 Prime SYP pressure treated (Above Ground)", "item": "196037", "model": "OG2P20608-AG", "price": 10.48, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-8-ft-Actual-1-5-in-x-5-5-in-x-8-ft-2-Prime-Treated-Lumber/4564606", "date": "2026-11-26" },
-    "2x6x12":  { "name": "Severe Weather 2x6x12 #2 Prime SYP pressure treated (Above Ground)", "item": "198476", "model": "OG2P20612-AG", "price": 15.38, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-12-ft-Actual-1-5-in-x-5-5-in-x-12-ft-2-Prime-Treated-Lumber/4564620", "date": "2026-11-26" },
-    "2x6x16":  { "name": "Severe Weather 2x6x16 #2 Prime SYP pressure treated (Above Ground)", "item": "239853", "model": "OG2P20616-AG", "price": 20.58, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-16-ft-Actual-1-5-in-x-5-5-in-x-16-ft-2-Prime-Treated-Lumber/4564678", "date": "2026-11-26" },
-    "2x8x8":   { "name": "Severe Weather 2x8x8 #2 Prime SYP pressure treated (Ground Contact)", "item": "278248", "model": "OG2P20808-AG", "price": 13.58, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-8-in-x-8-ft-Actual-1-5-in-x-7-25-in-x-8-ft-2-Prime-Treated-Lumber/4564744", "date": "2026-11-26", "warn": "The page title says Ground Contact but the model number ends in -AG. Check the tag on the board says GROUND CONTACT before buying." },
-    "2x8x12":  { "name": "Severe Weather 2x8x12 #2 Prime SYP pressure treated (Ground Contact)", "item": "308747", "model": "OG2P20812-AG", "price": 20.78, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-8-in-x-12-ft-Actual-1-5-in-x-7-25-in-x-12-ft-2-Prime/4564758", "date": "2026-11-26", "warn": "Check the tag on the board says GROUND CONTACT before buying." },
-    "4x4x8":   { "name": "Severe Weather 4x4x8 #2 SYP pressure treated (Ground Contact)", "item": "552328", "model": "Y2L40408-GC", "price": 10.78, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-4-in-x-4-in-x-8-ft-Actual-3-5-in-x-3-5-in-x-8-ft-2-Treated-Lumber/50121083", "date": "2026-11-26" },
-    "4x4x10":  { "name": "Severe Weather 4x4x10 #2 SYP pressure treated (Ground Contact)", "item": "312624", "model": "Y240410-GC", "price": 17.78, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-4-in-x-4-in-x-10-ft-Actual-3-5-in-x-3-5-in-x-10-ft-2-Treated-Lumber/4222509", "date": "2026-11-26" },
-    "deck8":   { "name": "Severe Weather 5/4x6x8 pressure treated deck board (actual 1 x 5-1/2)", "item": "312284", "model": "OGS540608-AG", "price": 6.88, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-5-4-in-x-6-in-x-8-ft-Actual-1-in-x-5-5-in-x-8-ft-Standard-Treated-Lumber/4564780", "date": "2026-11-26" },
-    "deck12":  { "name": "Severe Weather 5/4x6x12 pressure treated deck board (actual 1 x 5-1/2)", "item": "312286", "model": "OGS540612-AG", "price": 10.28, "unit": "board", "url": "https://www.lowes.com/pd/Severe-Weather-Common-5-4-in-x-6-in-x-12-ft-Actual-1-in-x-5-5-in-x-12-ft-Standard-Treated-Lumber/4564784", "date": "2026-11-26" },
-    "trex12":  { "name": "Trex Enhance Basics 1x6x12 composite deck board, Saddle (actual about 0.94 x 5-1/2)", "item": "1288909", "model": "SD010612E2G01", "price": 31.52, "unit": "board", "url": "https://www.lowes.com/pd/Trex-Enhance-Basics-1-in-x-6-in-x-12-ft-Saddle-Grooved-Scalloped-Composite-Deck-Board/1000859542", "date": "2026-11-26" },
-    "trexScrew": { "name": "Trex Hideaway #10 x 2-1/2 composite deck screws, 75 per box", "item": "5501889", "model": "TCM25TS7501", "price": 24.98, "unit": "box", "per": 75, "url": "https://www.lowes.com/pd/Trex-Trex-Hideaway-10-x-2-1-2-in-Composite-Deck-Screws-75-Per-Box/5014515369", "date": "2026-11-26" },
-    "deckScrew": { "name": "Deck Plus #10 x 2-1/2 deck screws, 365 per box", "item": "894289", "model": "48416", "price": 29.98, "unit": "box", "per": 365, "url": "https://www.lowes.com/pd/Deck-Plus-10-x-2-1-2-in-Ceramic-Deck-Screws-5-lb/1000318515", "date": "2026-11-26" },
-    "rail":    { "name": "Merchants Metals 1-3/8 in x 10-1/2 ft galvanized steel top rail (round handrail)", "item": "103268", "model": "58910235", "price": 29.97, "unit": "piece", "url": "https://www.lowes.com/pd/Galvanized-Steel-Chain-Link-Fence-Top-Rail/999989216", "date": "2026-11-26" },
-    "bracket": { "name": "RELIABILT 2-1/8 x 3 in handrail bracket, black", "item": "3632130", "model": "27284PKXLG", "price": 7.28, "unit": "each", "url": "https://www.lowes.com/pd/ReliaBilt-1-Pack-Black-Zinc-Line-bracket-Handrail-Brackets/5001633511", "date": "2026-11-26" },
-    "hanger":  { "name": "Simpson Strong-Tie LUS26Z joist hanger (ZMAX)", "item": "95991", "model": "LUS26Z", "price": 1.98, "unit": "each", "url": "https://www.lowes.com/pd/Simpson-Strong-Tie-LUS26Z-Double-Shear-Hanger-Z-Max/1203779", "date": "2026-11-26" },
-    "bolt":    { "name": "Hillman 1/2 x 6 in galvanized carriage bolt", "item": "67356", "model": "812626", "price": 3.08, "unit": "each", "url": "https://www.lowes.com/pd/Hillman-1-2-in-x-6-in-Coarse-Thread-Carriage-Bolt/3058987", "date": "2026-11-26" },
-    "nut":     { "name": "Hillman 1/2-13 galvanized hex nut, 25 count", "item": "41239", "model": "492021", "price": 10.98, "unit": "pack", "per": 25, "url": "https://www.lowes.com/pd/Project-Pak-1-2-in-x-13-Galvanized-Steel-Hex-Nut/3033229", "date": "2026-11-26" },
-    "washer":  { "name": "1/2 in galvanized flat washers (pack of about 25)", "item": null, "price": 9.00, "unit": "pack", "per": 25, "estimate": true, "url": "https://www.lowes.com/search?searchTerm=1%2F2%20in%20galvanized%20flat%20washer", "date": "2026-11-26", "source": "ESTIMATE: Lowe's page refused automated reading. Check the price in store." },
-    "grk":     { "name": "GRK RSS 5/16 x 4 in structural screws, 45 per box", "item": "580253", "model": "112225", "price": 26.98, "unit": "box", "per": 45, "url": "https://www.lowes.com/pd/GRK-5-16-in-x-4-in-Yellow-Polymer-Round-Washer-Interior-Exterior-Wood-Screws-45-Count/50303237", "date": "2026-11-26" },
-    "sdScrew": { "name": "Simpson SD #9 x 1-1/2 connector screws for hangers (box)", "item": null, "price": 15.00, "unit": "box", "per": 100, "estimate": true, "url": "https://www.lowes.com/search?searchTerm=Simpson%20SD9112", "date": "2026-11-26", "source": "ESTIMATE: not read. Use the screws Simpson lists for the LUS26Z." },
-    "copper":  { "name": "COPPER-GREEN wood preservative, 1 gallon (for every cut end of treated wood)", "item": "180500", "model": "COPPERGAL", "price": 34.98, "unit": "each", "url": "https://www.lowes.com/pd/COPPER-GREEN-Oil-based-Wood-Conditioner-Actual-Net-Contents-1-Gallon/3064247", "date": "2026-11-26" },
-    "grip":    { "name": "3M Safety-Walk slip-resistant tape, 4 in x 15 ft", "item": "5472117", "model": "610B-R4X180", "price": 29.98, "unit": "roll", "per": 180, "url": "https://www.lowes.com/pd/3M-3M-Safety-Walk-Slip-Resistant-Tread-4-in-x-15-ft-Black/5014422721", "date": "2026-11-26" },
-    "toeRamp": { "name": "Rubber threshold ramp, about 1-1/4 in rise, at least 15 in deep, 36 in or wider", "item": null, "price": 60.00, "unit": "each", "estimate": true, "url": "https://www.lowes.com/search?searchTerm=rubber%20threshold%20ramp%201%20inch", "date": "2026-11-26", "source": "ESTIMATE: price not shown. Pick one whose slope is 1:12 or gentler (rise x 12 = depth)." },
-    "light":   { "name": "Battery motion-sensor LED lights (2-pack)", "item": null, "price": 25.00, "unit": "pack", "estimate": true, "url": "https://www.lowes.com/search?searchTerm=battery%20motion%20sensor%20LED%20light", "date": "2026-11-26", "source": "ESTIMATE: Lowe's page refused automated reading." },
-
-    "liftHercules": { "name": "AmeriGlide Hercules 750 Residential vertical platform lift (ask for the 90-degree adjacent exit)", "item": null, "price": 4999.00, "unit": "each", "store": "AmeriGlide (not Lowe's)", "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html", "date": "2026-11-27", "source": "Product page: $4,999.00 plus shipping. Other AmeriGlide pages showed $3,295 and $5,299 the same day. Confirm the price, the 90-degree option cost and freight before ordering." },
-    "liftFreight": { "name": "Lift freight / shipping", "item": null, "price": 0, "unit": "each", "unknown": true, "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html", "date": "2026-11-27", "source": "NOT PRICED: listed only as 'Plus Shipping'. Get a quote." },
-    "liftGate": { "name": "Upper landing protection at the house door (maker's gate/interlock or door interlock)", "item": null, "price": 0, "unit": "each", "unknown": true, "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html", "date": "2026-11-27", "source": "NOT PRICED: optional item with no listed price. Get a quote." },
-    "ezU":     { "name": "EZ-ACCESS PATHWAY 3G modular aluminum ramp kit, 24 ft U-shape with 5x5 top and turn-back", "item": null, "price": 8710.00, "unit": "kit", "store": "EZ-ACCESS (not Lowe's)", "url": "https://ezaccess.com/products/pathway-3g-modular-access-system-kit", "date": "2026-11-27", "source": "Regular price read from the maker's price table (summary-derived). Handrail inclusion and shipping not confirmed." },
-    "usedAlum": { "name": "Used aluminum wheelchair ramp with handrails (Craigslist, Murfreesboro)", "item": null, "price": 1200.00, "unit": "each", "store": "Private seller", "url": "https://www.craigslist.org/view/d/murfreesboro-aluminum-wheelchair-ramp/o1nGTHJDZSSmWSwVbx4bWj", "date": "2026-11-27", "source": "Listing seen 2026-11-27; length and post date not shown. Probably far shorter than the 23 ft 6 in needed." }
+    "2x6x8": {
+      "name": "Severe Weather 2x6x8 #2 Prime SYP pressure treated (Above Ground)",
+      "item": "196037",
+      "model": "OG2P20608-AG",
+      "price": 10.48,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-8-ft-Actual-1-5-in-x-5-5-in-x-8-ft-2-Prime-Treated-Lumber/4564606",
+      "date": "2026-11-26"
+    },
+    "2x6x12": {
+      "name": "Severe Weather 2x6x12 #2 Prime SYP pressure treated (Above Ground)",
+      "item": "198476",
+      "model": "OG2P20612-AG",
+      "price": 15.38,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-12-ft-Actual-1-5-in-x-5-5-in-x-12-ft-2-Prime-Treated-Lumber/4564620",
+      "date": "2026-11-26"
+    },
+    "2x6x16": {
+      "name": "Severe Weather 2x6x16 #2 Prime SYP pressure treated (Above Ground)",
+      "item": "239853",
+      "model": "OG2P20616-AG",
+      "price": 20.58,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-16-ft-Actual-1-5-in-x-5-5-in-x-16-ft-2-Prime-Treated-Lumber/4564678",
+      "date": "2026-11-26"
+    },
+    "2x8x8": {
+      "name": "Severe Weather 2x8x8 #2 Prime SYP pressure treated (Ground Contact)",
+      "item": "278248",
+      "model": "OG2P20808-AG",
+      "price": 13.58,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-8-in-x-8-ft-Actual-1-5-in-x-7-25-in-x-8-ft-2-Prime-Treated-Lumber/4564744",
+      "date": "2026-11-26",
+      "warn": "The page title says Ground Contact but the model number ends in -AG. Check the tag on the board says GROUND CONTACT before buying."
+    },
+    "2x8x12": {
+      "name": "Severe Weather 2x8x12 #2 Prime SYP pressure treated (Ground Contact)",
+      "item": "308747",
+      "model": "OG2P20812-AG",
+      "price": 20.78,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-8-in-x-12-ft-Actual-1-5-in-x-7-25-in-x-12-ft-2-Prime/4564758",
+      "date": "2026-11-26",
+      "warn": "Check the tag on the board says GROUND CONTACT before buying."
+    },
+    "4x4x8": {
+      "name": "Severe Weather 4x4x8 #2 SYP pressure treated (Ground Contact)",
+      "item": "552328",
+      "model": "Y2L40408-GC",
+      "price": 10.78,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-4-in-x-4-in-x-8-ft-Actual-3-5-in-x-3-5-in-x-8-ft-2-Treated-Lumber/50121083",
+      "date": "2026-11-26"
+    },
+    "4x4x10": {
+      "name": "Severe Weather 4x4x10 #2 SYP pressure treated (Ground Contact)",
+      "item": "312624",
+      "model": "Y240410-GC",
+      "price": 17.78,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-4-in-x-4-in-x-10-ft-Actual-3-5-in-x-3-5-in-x-10-ft-2-Treated-Lumber/4222509",
+      "date": "2026-11-26"
+    },
+    "deck8": {
+      "name": "Severe Weather 5/4x6x8 pressure treated deck board (actual 1 x 5-1/2)",
+      "item": "312284",
+      "model": "OGS540608-AG",
+      "price": 6.88,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-5-4-in-x-6-in-x-8-ft-Actual-1-in-x-5-5-in-x-8-ft-Standard-Treated-Lumber/4564780",
+      "date": "2026-11-26"
+    },
+    "deck12": {
+      "name": "Severe Weather 5/4x6x12 pressure treated deck board (actual 1 x 5-1/2)",
+      "item": "312286",
+      "model": "OGS540612-AG",
+      "price": 10.28,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Severe-Weather-Common-5-4-in-x-6-in-x-12-ft-Actual-1-in-x-5-5-in-x-12-ft-Standard-Treated-Lumber/4564784",
+      "date": "2026-11-26"
+    },
+    "trex12": {
+      "name": "Trex Enhance Basics 1x6x12 composite deck board, Saddle (actual about 0.94 x 5-1/2)",
+      "item": "1288909",
+      "model": "SD010612E2G01",
+      "price": 31.52,
+      "unit": "board",
+      "url": "https://www.lowes.com/pd/Trex-Enhance-Basics-1-in-x-6-in-x-12-ft-Saddle-Grooved-Scalloped-Composite-Deck-Board/1000859542",
+      "date": "2026-11-26"
+    },
+    "trexScrew": {
+      "name": "Trex Hideaway #10 x 2-1/2 composite deck screws, 75 per box",
+      "item": "5501889",
+      "model": "TCM25TS7501",
+      "price": 24.98,
+      "unit": "box",
+      "per": 75,
+      "url": "https://www.lowes.com/pd/Trex-Trex-Hideaway-10-x-2-1-2-in-Composite-Deck-Screws-75-Per-Box/5014515369",
+      "date": "2026-11-26"
+    },
+    "deckScrew": {
+      "name": "Deck Plus #10 x 2-1/2 deck screws, 365 per box",
+      "item": "894289",
+      "model": "48416",
+      "price": 29.98,
+      "unit": "box",
+      "per": 365,
+      "url": "https://www.lowes.com/pd/Deck-Plus-10-x-2-1-2-in-Ceramic-Deck-Screws-5-lb/1000318515",
+      "date": "2026-11-26"
+    },
+    "rail": {
+      "name": "Merchants Metals 1-3/8 in x 10-1/2 ft galvanized steel top rail (round handrail)",
+      "item": "103268",
+      "model": "58910235",
+      "price": 29.97,
+      "unit": "piece",
+      "url": "https://www.lowes.com/pd/Galvanized-Steel-Chain-Link-Fence-Top-Rail/999989216",
+      "date": "2026-11-26",
+      "warn": "This is fence top rail, not sold as a handrail. Its 1-3/8 in size fits the ADA 1-1/4 to 2 in grip range. Its strength as a handrail is UNVERIFIED: posts are kept 48 in apart or less, and a pro should check it."
+    },
+    "bracket": {
+      "name": "RELIABILT 2-1/8 x 3 in handrail bracket, black",
+      "item": "3632130",
+      "model": "27284PKXLG",
+      "price": 7.28,
+      "unit": "each",
+      "url": "https://www.lowes.com/pd/ReliaBilt-1-Pack-Black-Zinc-Line-bracket-Handrail-Brackets/5001633511",
+      "date": "2026-11-26"
+    },
+    "hanger": {
+      "name": "Simpson Strong-Tie LUS26Z joist hanger (ZMAX)",
+      "item": "95991",
+      "model": "LUS26Z",
+      "price": 1.98,
+      "unit": "each",
+      "url": "https://www.lowes.com/pd/Simpson-Strong-Tie-LUS26Z-Double-Shear-Hanger-Z-Max/1203779",
+      "date": "2026-11-26",
+      "warn": "The run joists slope about 4.8 degrees. Check Simpson's catalog that LUS26Z is allowed at that slope (or use a sloped hanger such as LSSU) and use the fasteners Simpson lists for it."
+    },
+    "bolt": {
+      "name": "Hillman 1/2 x 6 in galvanized carriage bolt",
+      "item": "67356",
+      "model": "812626",
+      "price": 3.08,
+      "unit": "each",
+      "url": "https://www.lowes.com/pd/Hillman-1-2-in-x-6-in-Coarse-Thread-Carriage-Bolt/3058987",
+      "date": "2026-11-26",
+      "warn": "Confirm HOT-DIP galvanized (ASTM A153) or stainless on the package. Plain zinc-plated bolts corrode in treated wood."
+    },
+    "nut": {
+      "name": "Hillman 1/2-13 galvanized hex nut, 25 count",
+      "item": "41239",
+      "model": "492021",
+      "price": 10.98,
+      "unit": "pack",
+      "per": 25,
+      "url": "https://www.lowes.com/pd/Project-Pak-1-2-in-x-13-Galvanized-Steel-Hex-Nut/3033229",
+      "date": "2026-11-26"
+    },
+    "washer": {
+      "name": "1/2 in galvanized flat washers (pack of about 25)",
+      "item": null,
+      "price": 9.0,
+      "unit": "pack",
+      "per": 25,
+      "estimate": true,
+      "url": "https://www.lowes.com/search?searchTerm=1%2F2%20in%20galvanized%20flat%20washer",
+      "date": "2026-11-26",
+      "source": "ESTIMATE: Lowe's page refused automated reading. Check the price in store."
+    },
+    "grk": {
+      "name": "GRK RSS 5/16 x 4 in structural screws, 45 per box",
+      "item": "580253",
+      "model": "112225",
+      "price": 26.98,
+      "unit": "box",
+      "per": 45,
+      "url": "https://www.lowes.com/pd/GRK-5-16-in-x-4-in-Yellow-Polymer-Round-Washer-Interior-Exterior-Wood-Screws-45-Count/50303237",
+      "date": "2026-11-26"
+    },
+    "sdScrew": {
+      "name": "Simpson SD #9 x 1-1/2 connector screws for hangers (box)",
+      "item": null,
+      "price": 15.0,
+      "unit": "box",
+      "per": 100,
+      "estimate": true,
+      "url": "https://www.lowes.com/search?searchTerm=Simpson%20SD9112",
+      "date": "2026-11-26",
+      "source": "ESTIMATE: not read. Use the screws Simpson lists for the LUS26Z."
+    },
+    "copper": {
+      "name": "COPPER-GREEN wood preservative, 1 gallon (for every cut end of treated wood)",
+      "item": "180500",
+      "model": "COPPERGAL",
+      "price": 34.98,
+      "unit": "each",
+      "url": "https://www.lowes.com/pd/COPPER-GREEN-Oil-based-Wood-Conditioner-Actual-Net-Contents-1-Gallon/3064247",
+      "date": "2026-11-26"
+    },
+    "grip": {
+      "name": "3M Safety-Walk slip-resistant tape, 4 in x 15 ft",
+      "item": "5472117",
+      "model": "610B-R4X180",
+      "price": 29.98,
+      "unit": "roll",
+      "per": 180,
+      "url": "https://www.lowes.com/pd/3M-3M-Safety-Walk-Slip-Resistant-Tread-4-in-x-15-ft-Black/5014422721",
+      "date": "2026-11-26"
+    },
+    "toeRamp": {
+      "name": "Rubber threshold ramp, about 1-1/4 in rise, at least 15 in deep, 36 in or wider",
+      "item": null,
+      "price": 60.0,
+      "unit": "each",
+      "estimate": true,
+      "url": "https://www.lowes.com/search?searchTerm=rubber%20threshold%20ramp%201%20inch",
+      "date": "2026-11-26",
+      "source": "ESTIMATE: price not shown. Pick one whose slope is 1:12 or gentler (rise x 12 = depth)."
+    },
+    "light": {
+      "name": "Battery motion-sensor LED lights (2-pack)",
+      "item": null,
+      "price": 25.0,
+      "unit": "pack",
+      "estimate": true,
+      "url": "https://www.lowes.com/search?searchTerm=battery%20motion%20sensor%20LED%20light",
+      "date": "2026-11-26",
+      "source": "ESTIMATE: Lowe's page refused automated reading."
+    },
+    "liftHercules": {
+      "name": "AmeriGlide Hercules 750 Residential vertical platform lift (ask for the 90-degree adjacent exit)",
+      "item": null,
+      "price": 4999.0,
+      "unit": "each",
+      "store": "AmeriGlide (not Lowe's)",
+      "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html",
+      "date": "2026-11-27",
+      "source": "Product page: $4,999.00 plus shipping. Other AmeriGlide pages showed $3,295 and $5,299 the same day. Confirm the price, the 90-degree option cost and freight before ordering."
+    },
+    "liftFreight": {
+      "name": "Lift freight / shipping",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html",
+      "date": "2026-11-27",
+      "source": "NOT PRICED: listed only as 'Plus Shipping'. Get a quote."
+    },
+    "liftGate": {
+      "name": "Upper landing protection at the house door (maker's gate/interlock or door interlock)",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html",
+      "date": "2026-11-27",
+      "source": "NOT PRICED: optional item with no listed price. Get a quote."
+    },
+    "ezU": {
+      "name": "EZ-ACCESS PATHWAY 3G modular aluminum ramp kit, 24 ft U-shape with 5x5 top and turn-back",
+      "item": null,
+      "price": 8710.0,
+      "unit": "kit",
+      "store": "EZ-ACCESS (not Lowe's)",
+      "url": "https://ezaccess.com/products/pathway-3g-modular-access-system-kit",
+      "date": "2026-11-27",
+      "source": "Regular price read from the maker's price table (summary-derived). Handrail inclusion and shipping not confirmed. Treat as ESTIMATE until the maker quotes it.",
+      "estimate": true
+    },
+    "usedAlum": {
+      "name": "Used aluminum wheelchair ramp with handrails (Craigslist, Murfreesboro)",
+      "item": null,
+      "price": 1200.0,
+      "unit": "each",
+      "store": "Private seller",
+      "url": "https://www.craigslist.org/view/d/murfreesboro-aluminum-wheelchair-ramp/o1nGTHJDZSSmWSwVbx4bWj",
+      "date": "2026-11-27",
+      "source": "Listing seen 2026-11-27; length and post date not shown. Probably far shorter than the 23 ft 6 in needed."
+    },
+    "holdDown": {
+      "name": "Simpson Strong-Tie DTT2Z deck tension tie (hold-down) with its screws",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=simpson+dtt2z",
+      "date": "2026-11-27",
+      "source": "Price not read. Search Lowe's or ask the store.",
+      "warn": "Install per Simpson's instructions; have a pro confirm the post-to-frame connection."
+    },
+    "railCap": {
+      "name": "End cap for 1-3/8 in round rail",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=1-3/8+top+rail+end+cap",
+      "date": "2026-11-27",
+      "source": "Price not read."
+    },
+    "railSleeve": {
+      "name": "Splice sleeve for 1-3/8 in round rail",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=1-3/8+top+rail+sleeve",
+      "date": "2026-11-27",
+      "source": "Price not read."
+    },
+    "liftElectric": {
+      "name": "Electrician for the lift's power (dedicated circuit if the manual requires it), not priced",
+      "item": null,
+      "price": 0,
+      "unit": "job",
+      "unknown": true,
+      "store": "Licensed electrician",
+      "date": "2026-11-27",
+      "source": "Not priced (labor excluded).",
+      "url": "https://media.ameriglide.com/blobs/e2/e2b985348751895001db09130396be7b.pdf"
+    },
+    "liftAnchors": {
+      "name": "Concrete anchors for the lift (type and size from the maker's manual)",
+      "item": null,
+      "price": 0,
+      "unit": "set",
+      "unknown": true,
+      "store": "Per the lift maker",
+      "date": "2026-11-27",
+      "source": "Not known until the manual is read. Only after the post-tension slab check.",
+      "url": "https://media.ameriglide.com/blobs/e2/e2b985348751895001db09130396be7b.pdf"
+    },
+    "permit": {
+      "name": "Permit and inspection fees",
+      "item": null,
+      "price": 0,
+      "unit": "fee",
+      "unknown": true,
+      "store": "Rutherford County Building Codes, 615-898-7734",
+      "date": "2026-11-27",
+      "source": "Ask the county.",
+      "url": "https://rutherfordcountytn.gov/building-faq"
+    },
+    "lift90": {
+      "name": "90-degree adjacent entry/exit option for the lift",
+      "item": null,
+      "price": 0,
+      "unit": "option",
+      "unknown": true,
+      "store": "AmeriGlide (lift seller)",
+      "url": "https://www.ameriglide.com/item/AmeriGlide---Hercules-750-Residential.html",
+      "date": "2026-11-27",
+      "source": "Listed as an option; its price was not read."
+    }
   }
 }

@@ -303,7 +303,8 @@ function screenCompare() {
   };
   const rec = best
     ? `<div class="banner good"><h2>Recommended: ${esc(best.name)}</h2>
-        <p>It is the lowest-cost choice that is safe and fits with the Palisade parked inside. Parts total <strong>${esc(money(best.money.total))}</strong> with ${v.contingency}% contingency and ${v.taxRate}% tax.${best.option === 'lift' ? ' Not included: freight and the upper gate (prices not known), the electrician, permit fees. Labor is never included.' : ''}</p>
+        <p>It is the lowest-cost choice that is safe and fits with the Palisade parked inside, <strong>if the tape confirms the sizes below</strong>. Parts total <strong>${esc(money(best.money.total))}</strong> with ${v.contingency}% contingency and ${v.taxRate}% tax.${best.option === 'lift' ? ' Not included: freight and the upper gate (prices not known), the electrician, permit fees. Labor is never included.' : ''}</p>
+        ${(best.warnings || []).length ? `<ul>${best.warnings.map((w) => `<li class="warnline">⚠ ${esc(w.msg)}</li>`).join('')}</ul>` : ''}
         <p><button class="btn primary" data-choose='${esc(JSON.stringify({ option: best.option, liftVariant: best.liftVariant || state.liftVariant, slope: best.slope || 12, deck: best.deck || state.deck }))}'>Use this choice</button></p></div>`
     : `<div class="banner bad"><h2>Nothing fits yet</h2><p>No choice is safe and fits with the car parked inside. Look at the problems below.</p></div>`;
   const plain = !rampFits ? `<p class="banner warn"><strong>No ramp fits at 1:10 or gentler with the Palisade parked inside.</strong> The U-shaped 1:12 ramp fits the empty garage, but then the car has to park outside.</p>` : '';

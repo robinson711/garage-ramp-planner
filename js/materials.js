@@ -55,6 +55,10 @@ export function frameSegment(v, seg, deck, ctx) {
       const hiH = h(sFlat) - deck.thick, loH = h(runLen) - deck.thick;
       add({ label: `${seg.id}-T`, name: 'Tapered toe joist (rip on a long angle)', stock: '2x8GC', len: toeLen, qty: nJ, width: hiH, taper: [r16(hiH), r16(Math.max(0, loH))], note: `Rip from ${r16(hiH)} in tall down to ${r16(Math.max(0.125, loH))} in` });
       add({ label: `${seg.id}-S`, name: 'Flat sleeper under joist ends', stock: '2x8GC', len: wd, qty: 1, note: 'Lies flat on the floor' });
+      ctx.grk += nJ * 2; // toe joists screwed to the sleeper and to the 2x6 joist ends (with a splice block)
+      add({ label: `${seg.id}-SP`, name: 'Splice block where each toe meets its 2x6 joist (one side)', stock: '2x8GC', len: 18, qty: nJ });
+      ctx.grk += nJ * 4;
+      ctx.warnings.push({ code: 'toe', msg: `${seg.label}: the tapered toe at the bottom gets thin. Brush preservative on every ripped face, and use screws short enough that none reaches the floor where the toe is under 1-1/2 in. Have a pro look at this detail.` });
     }
     // Support lines every 48 in or less from the top to joistEnd.
     const nSpans = Math.max(1, Math.ceil(joistEnd / MAX_SUPPORT));
@@ -68,17 +72,28 @@ export function frameSegment(v, seg, deck, ctx) {
       const jb = h(s) - deck.thick - J; // joist bottom height
       const atSleeper = isLast && Math.abs(s - sFlat) < 0.01;
       if (!atSleeper) {
-        if (jb - J >= 1.5) { beams++; ctx.bolts += 4; }
+        if (jb - J >= 1.5) { beams++; ctx.bolts += 8; } // doubled beam: one ply on each post face, 2 bolts per ply end
         else if (jb >= 1.5) blocks.push(jb); // short ground-contact blocks under each joist
-        else if (jb > 0) blocks.push(Math.max(jb, 0.75));
+        else if (jb > 0) { blocks.push(Math.max(jb, 0.75)); ctx.warnings.push({ code: 'thin-block', msg: `${seg.label}: a support block would be only ${r16(Math.max(jb, 0.75))} in tall. Use a ground-contact 2x sleeper or shims there instead, and have a pro check it.` }); }
+        else ctx.warnings.push({ code: 'no-support', msg: `${seg.label}: no room for a support at ${Math.round(s)} in from its top. The joists rest on the sleeper there; check it.` });
       }
       posts.push(h(s) + v.handrailHeight);
     }
     // Posts also at the very top of the run (shared with landing posts) are provided by the landing.
-    if (isLast) posts.push(h(runLen) + v.handrailHeight); // post at the bottom end for the rail
-    if (beams) add({ label: `${seg.id}-B`, name: 'Cross beam under joists (bolted to posts)', stock: '2x6', len: wd, qty: beams });
-    if (blocks.length) blocks.forEach((bh, i) => add({ label: `${seg.id}-K${i + 1}`, name: 'Support block under each joist (stand on end)', stock: '4x4GC', len: bh, qty: nJ }));
+    if (isLast) {
+      // Extra posts along the toe so no handrail span is longer than 48 in.
+      const from = lines.length ? lines[lines.length - 1] : 0;
+      const n = Math.max(1, Math.ceil((runLen - from) / MAX_SUPPORT));
+      for (let k = 1; k <= n; k++) posts.push(h(from + ((runLen - from) * k) / n) + v.handrailHeight);
+    }
+    if (h(joistEnd) - deck.thick - J < 6) ctx.warnings.push({ code: 'gc-low', msg: `${seg.label}: its joists come within 6 in of the floor. Use GROUND CONTACT treated lumber for them (the shopping list prices Above Ground 2x6; ask the store for Ground Contact 2x6 and its price).` });
+    if (beams) add({ label: `${seg.id}-B`, name: 'Beam ply under joists: one ply on each face of the posts, lapped onto both posts and bolted', stock: '2x6', len: K.outer, qty: beams * 2 });
+    if (blocks.length) blocks.forEach((bh, i) => add({ label: `${seg.id}-K${i + 1}`, name: 'Support block under each joist (stand on end, toe-screw to the joist)', stock: '4x4GC', len: bh, qty: nJ }));
+    ctx.grk += blocks.length * nJ * 2;
     posts.forEach((ph, i) => add({ label: `${seg.id}-P${i + 1}`, name: 'Post, one each side (floor to handrail top)', stock: '4x4GC', len: ph, qty: 2 }));
+    if (posts.length) add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each post (for the hold-down)', stock: '2x6', len: JOIST_SPACING - 1.5, qty: posts.length * 2 });
+    ctx.holdDowns += posts.length * 2;
+    ctx.grk += posts.length * 2 * 4;
     // Curbs on both sides (2x6 on edge on the deck).
     add({ label: `${seg.id}-C`, name: 'Curb, on edge along each side', stock: '2x6', len: runLen * factor, qty: 2, note: 'Keeps wheels from rolling off (ADA 405.9.2)' });
     // Decking boards across the run.
@@ -87,7 +102,7 @@ export function frameSegment(v, seg, deck, ctx) {
     ctx.boardJoistCrossings += nBoards * nJ;
     ctx.hangers += nJ * (seg.hangTop ? 1 : 0) + nJ * (seg.hangBottom ? 1 : 0);
     ctx.bolts += posts.length * 2 * 2; // each post: 2 bolts through the rim joist
-    ctx.grk += lines.length * nJ * 2 + posts.length * 2 * 2; // joists to beams, curbs to posts
+    ctx.grk += lines.length * nJ * 2 + posts.length * 2 * 2 + 2 * Math.ceil((runLen * factor) / 16); // joists to beams, curbs to posts, curbs down into the rim every 16 in
     ctx.brackets += posts.length * 2;
     ctx.railLen += 2 * (runLen * factor + 12 * (isLast ? 1 : 0));
     ctx.gripLen += nBoards > 0 ? Math.ceil(runLen / 12) * wd : 0; // one strip across every foot
@@ -108,11 +123,18 @@ export function frameSegment(v, seg, deck, ctx) {
   add({ label: `${seg.id}-R`, name: 'Rim joist across the joist ends', stock: '2x6', len: dy, qty: 2 });
   const nLines = Math.max(2, Math.ceil(dx / MAX_SUPPORT) + 1);
   if (jb - J >= 1.5) {
-    add({ label: `${seg.id}-B`, name: 'Cross beam under joists (bolted to posts)', stock: '2x6', len: dy, qty: nLines });
-    ctx.bolts += nLines * 4;
+    add({ label: `${seg.id}-B`, name: 'Beam ply under joists: one ply on each face of the posts, lapped onto both posts and bolted', stock: '2x6', len: wy, qty: nLines * 2 });
+    ctx.bolts += nLines * 8;
+    if (nLines > 2) {
+      add({ label: `${seg.id}-PM`, name: 'Middle post under each inside beam (cuts the beam span in half)', stock: '4x4GC', len: Math.max(jb - J, 1.5), qty: nLines - 2 });
+      ctx.grk += (nLines - 2) * 4;
+    }
   } else {
-    add({ label: `${seg.id}-K`, name: 'Support block under each joist (stand on end)', stock: '4x4GC', len: Math.max(jb, 0.75), qty: nJ * nLines });
+    add({ label: `${seg.id}-K`, name: 'Support block under each joist (stand on end, toe-screw to the joist)', stock: '4x4GC', len: Math.max(jb, 0.75), qty: nJ * nLines });
+    ctx.grk += nJ * nLines * 2;
+    if (jb < 1.5) ctx.warnings.push({ code: 'thin-block', msg: `${seg.label}: support blocks would be only ${r16(Math.max(jb, 0.75))} in tall. Use a ground-contact sleeper or shims instead, and have a pro check it.` });
   }
+  if (jb < 6) ctx.warnings.push({ code: 'gc-low', msg: `${seg.label}: its joists come within 6 in of the floor. Use GROUND CONTACT treated lumber for them (the shopping list prices Above Ground 2x6; ask the store for Ground Contact 2x6 and its price).` });
   const openSides = seg.openSides ?? (isTop ? 2 : 2);
   const fullPost = z + v.handrailHeight;
   const shortPost = Math.max(jb - J, 1.5); // posts on the wall side only carry the beam
@@ -122,6 +144,9 @@ export function frameSegment(v, seg, deck, ctx) {
   const nBoards = Math.ceil(dx / (deck.width + deck.gap));
   add({ label: `${seg.id}-D`, name: 'Deck board', stock: deck.stock, len: dy, qty: nBoards });
   add({ label: `${seg.id}-C`, name: 'Curb on open sides', stock: '2x6', len: Math.max(dx, dy), qty: openSides });
+  add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each post (for the hold-down)', stock: '2x6', len: JOIST_SPACING - 1.5, qty: nFull });
+  ctx.holdDowns += nFull;
+  ctx.grk += nFull * 4 + openSides * Math.ceil(Math.max(dx, dy) / 16);
   ctx.boardJoistCrossings += nBoards * nJ;
   ctx.bolts += nLines * 2 * 2;
   ctx.grk += nLines * nJ * 2 + nFull * 2;
@@ -137,7 +162,7 @@ export function frameSegment(v, seg, deck, ctx) {
 export function rampParts(v, layout, deckId = 'wood') {
   const deck = DECKING[deckId];
   const runs = layout.segs.filter((s) => s.kind === 'run');
-  const ctx = { K: layout.K, slope: layout.slope, bolts: 0, grk: 0, hangers: 0, brackets: 0, railLen: 0, gripLen: 0, boardJoistCrossings: 0, cutEnds: 0, runLines: [] };
+  const ctx = { K: layout.K, slope: layout.slope, bolts: 0, grk: 0, hangers: 0, brackets: 0, railLen: 0, gripLen: 0, boardJoistCrossings: 0, cutEnds: 0, runLines: [], holdDowns: 0, warnings: [] };
   const parts = [];
   layout.segs.forEach((s, i) => {
     if (s.kind === 'floor') return;
@@ -166,6 +191,9 @@ function hardwareFrom(ctx, deck) {
     { key: 'washer', qtyUnits: ctx.bolts, why: '1 washer per bolt (nut side)' },
     { key: 'grk', qtyUnits: ctx.grk, why: `${ctx.grk} structural screws: joists to beams, curbs to posts` },
     { key: 'rail', qtyUnits: Math.ceil(ctx.railLen / 120), why: `${Math.round(ctx.railLen / 12)} ft of handrail; each 10-1/2 ft piece gives about 10 ft after joining` },
+    { key: 'holdDown', qtyUnits: ctx.holdDowns, why: `${ctx.holdDowns} hold-downs: one at every handrail post, so a 200 lb push on the rail cannot pry the post loose` },
+    { key: 'railCap', qtyUnits: 4 * Math.max(1, ctx.runLines.length), why: 'End caps for every rail end (no sharp ends)' },
+    { key: 'railSleeve', qtyUnits: Math.max(0, Math.ceil(ctx.railLen / 120) - 2 * ctx.runLines.length), why: 'Splice sleeves where two rail pieces join' },
     { key: 'bracket', qtyUnits: ctx.brackets, why: `${ctx.brackets} brackets: one at every post` },
     { key: 'grip', qtyUnits: Math.ceil(ctx.gripLen / 180) , why: `${Math.round(ctx.gripLen / 12)} ft of grip strip: one strip across the ramp every foot` },
     { key: 'copper', qtyUnits: 1, why: 'Brush on every cut end of treated wood' },
