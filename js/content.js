@@ -79,6 +79,7 @@ export const GENERAL_ASSUMPTIONS = [
 
 export const PRO_CHECK = [
   'A building official or licensed contractor should look at the frame before anyone uses the ramp.',
+  'The ramp is freestanding: nothing fastens it to the floor or the house. Have the pro confirm it cannot slide, rock or tip when someone leans hard on a handrail, and whether it should be anchored (only after the slab check below).',
   'Ask the county whether a permit is needed (ramp: probably; lift: very likely, plus an electrical permit for new wiring).',
   'Ask the builder or the county whether the slab is post-tensioned before ANY drilling or cutting into the floor.',
   'A licensed electrician for any new circuit or outlet for the lift.',
