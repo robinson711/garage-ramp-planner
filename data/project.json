@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "name": "Garage-to-house access",
+  "note": "Every size the site uses comes from this file. Edit values here (or on the Measure screen) and every drawing, list and price updates. Units: inches unless the name says otherwise.",
+
+  "values": {
+    "rise":              { "v": 23.5,  "label": "Rise: garage floor to top of door threshold", "group": "door", "critical": true,  "status": "owner-confirmed", "source": "Owner, tape (2026-11-26)", "how": "Hold a level on the threshold top, sticking out over the floor where the ramp will END (its bottom). Measure straight down from the level to the floor." },
+    "rampBottomFloorDrop": { "v": 0,  "label": "Extra floor drop at the ramp bottom (floor slopes away)", "group": "door", "critical": true, "status": "assumed", "source": "Assumption: floor flat. Garage floors usually slope toward the garage door.", "how": "Measure the rise again at the spot where the ramp bottom will land. Enter how much MORE it is than the rise at the door. 0 if the same." },
+
+    "garageWidth":       { "v": 278,   "label": "Garage width along the garage-door wall", "group": "room", "critical": true, "status": "owner-chose-shorter", "source": "Sketch pieces add to 278; sketch total 280; scan 280.7. Owner: use the shorter.", "how": "Tape along the garage-door wall from the left wall to the right wall, at floor level." },
+    "garageDepth":       { "v": 282,   "label": "Garage depth along the right (window) wall", "group": "room", "critical": true, "status": "owner-chose-shorter", "source": "Sketch 282; scan 284.2. Owner: use the shorter.", "how": "Tape along the right (window) wall from the back wall to the garage-door wall." },
+    "notchWidth":        { "v": 103.6, "label": "House corner: width (the wall the water heater is on)", "group": "room", "critical": true, "status": "tighter-of-two", "source": "Sketch 104; scan 103.6", "how": "Tape along the wall with the water heater, from the left wall to the inside corner." },
+    "notchDepth":        { "v": 101.4, "label": "House corner: depth (the wall the house door is in)", "group": "room", "critical": true, "status": "tighter-of-two", "source": "Sketch 102; scan 101.4", "how": "Tape along the wall with the house door, from the back wall to the inside corner." },
+    "ceilingHeight":     { "v": 122,   "label": "Ceiling height", "group": "room", "critical": false, "status": "scan-only", "source": "LiDAR scan wall height 122.2", "how": "Tape from floor to ceiling." },
+
+    "doorFromBackWall":  { "v": 17,    "label": "House door: back wall to the near edge of the door opening", "group": "door", "critical": true, "status": "sketch", "source": "Sketch: 17 in", "how": "Tape along the door wall from the back wall to where the door OPENING starts (inside edge of the frame, latch side)." },
+    "doorClearWidth":    { "v": 32,    "label": "House door: clear opening width", "group": "door", "critical": true, "status": "owner-confirmed", "source": "owner 32 in; scan 31.9", "how": "Open the door to 90 degrees. Tape from the face of the open door to the door stop on the latch side." },
+    "doorHinge":         { "v": "front", "label": "House door hinges are on the side nearer the garage door", "group": "door", "critical": false, "status": "owner-confirmed", "source": "Owner" },
+    "thresholdLip":      { "v": 0.5,   "label": "Allowed lip between ramp top and threshold", "group": "rules", "critical": false, "status": "design-rule", "source": "owner's rule; ADA 404.2.5 / 303" },
+
+    "garageDoorLeft":    { "v": 70,    "label": "Garage door: left wall to left edge of the door opening", "group": "room", "critical": true, "status": "sketch", "source": "Sketch: 20 + 32 + 18 = 70 (sketch also says 69)", "how": "Tape along the garage-door wall from the left wall to the left edge of the big door opening." },
+    "garageDoorWidth":   { "v": 192,   "label": "Garage door opening width", "group": "room", "critical": true, "status": "sketch", "source": "Sketch: 16 ft", "how": "Tape across the big door opening, side to side." },
+    "garageDoorTrackDepth": { "v": 6,  "label": "Keep-clear strip inside the garage door (door, tracks, safety eyes)", "group": "room", "critical": false, "status": "assumed", "source": "Assumption", "how": "Measure how far the door tracks and safety-eye brackets stick out from the wall." },
+
+    "sideDoorLeft":      { "v": 20,    "label": "Outside side door: left wall to door opening", "group": "room", "critical": false, "status": "sketch", "source": "Sketch: 20 in" },
+    "sideDoorWidth":     { "v": 32,    "label": "Outside side door width", "group": "room", "critical": false, "status": "sketch", "source": "Sketch: 32 in" },
+    "sideDoorPath":      { "v": 36,    "label": "Clear path kept inside the side door", "group": "rules", "critical": false, "status": "owner-default", "source": "Owner: keep a 36 in path" },
+
+    "heaterLeft":        { "v": 0,     "label": "Water heater + filter area: starts this far from the left wall", "group": "obstacles", "critical": true, "status": "assumed", "source": "Photo only. Assumed the whole wall so nothing is blocked.", "how": "On the water-heater wall, tape from the left wall to the left edge of the heater, pipes or filter (whichever is first)." },
+    "heaterRight":       { "v": 103.6, "label": "Water heater + filter area: ends this far from the left wall", "group": "obstacles", "critical": true, "status": "assumed", "source": "Photo only. Assumed to the inside corner.", "how": "Tape from the left wall to the right edge of the filter or pipes (whichever is last)." },
+    "heaterClear":       { "v": 30,    "label": "Clear work space in front of water heater and filter", "group": "rules", "critical": true, "status": "assumed", "source": "Default 30 in. Check the heater's label and manual for its own required clearances (UNVERIFIED).", "how": "Read the label on the water heater for service clearances. Use the larger number." },
+
+    "panelFromBack":     { "v": 132,   "label": "Electrical panels: back wall to near edge of panels", "group": "obstacles", "critical": true, "status": "assumed", "source": "Estimated from photo. UNVERIFIED.", "how": "On the left wall, tape from the back wall to the nearest edge of the electrical panels." },
+    "panelWidth":        { "v": 60,    "label": "Electrical panels: total width of both boxes", "group": "obstacles", "critical": true, "status": "assumed", "source": "Estimated from photo. UNVERIFIED.", "how": "Tape across both panel boxes." },
+    "panelClear":        { "v": 36,    "label": "Clear space in front of electrical panels", "group": "rules", "critical": true, "status": "code-unverified", "source": "National Electrical Code 110.26 working space (36 in deep for this voltage) — confirm with the inspector.", "how": "" },
+
+    "carLength":         { "v": 196.7, "label": "Palisade length", "group": "car", "critical": true, "status": "published", "source": "KBB 2024 Palisade specs 196.7 in", "how": "Tape bumper to bumper on the floor using two boxes as end markers." },
+    "carHeight":         { "v": 68.9,  "label": "Car height (for the 3D view only)", "group": "car", "critical": false, "status": "published", "source": "Edmunds 2024 Palisade specs: 68.9 in" },
+    "carWidth":          { "v": 77.8,  "label": "Palisade width without mirrors", "group": "car", "critical": true, "status": "published", "source": "Edmunds / iSeeCars 2024 Palisade 77.8 in", "how": "Tape across the widest part of the body (wheel arches), mirrors folded." },
+    "mirrorEach":        { "v": 5,     "label": "Each mirror sticks out past the body", "group": "car", "critical": true, "status": "estimate", "source": "ESTIMATE — no published width with mirrors found.", "how": "Hold a straightedge flat against the body under the mirror. Tape from it to the mirror's outer tip." },
+    "frontDoorFromNose": { "v": 72,    "label": "Front door: front bumper to front edge of front door", "group": "car", "critical": true, "status": "estimate", "source": "ESTIMATE from wheelbase 114.2 in and typical layout", "how": "Tape along the side from the front bumper to the front edge of the front door." },
+    "frontDoorLen":      { "v": 44,    "label": "Front door length (front edge to back edge)", "group": "car", "critical": true, "status": "estimate", "source": "ESTIMATE", "how": "Tape across the front door at window-sill height." },
+    "rearDoorLen":       { "v": 38,    "label": "Rear door length", "group": "car", "critical": true, "status": "estimate", "source": "ESTIMATE", "how": "Tape across the rear door at window-sill height." },
+    "doorSwingOut":      { "v": 40,    "label": "How far a fully open front door sticks out from the body", "group": "car", "critical": true, "status": "estimate", "source": "ESTIMATE", "how": "Open the front door fully. Tape from the body side straight out to the farthest point of the door." },
+
+    "clearWheelchairDoor": { "v": 60,  "label": "Clear space beside the door used with the wheelchair", "group": "rules", "critical": false, "status": "owner-default", "source": "owner's rule (editable)" },
+    "clearOtherDoor":    { "v": 36,    "label": "Clear space beside other doors used", "group": "rules", "critical": false, "status": "owner-default", "source": "owner's rule (editable)" },
+    "walkway":           { "v": 36,    "label": "Walkway width (wheelchair path between car and ramp)", "group": "rules", "critical": false, "status": "design-rule", "source": "ADA 403.5.1 clear width 36 in" },
+    "walkPath":          { "v": 24,    "label": "Walking path width for people (not wheelchair)", "group": "rules", "critical": false, "status": "assumed", "source": "Assumption (editable)" },
+    "carRearGap":        { "v": 6,     "label": "Gap kept behind the car (bumper to wall or door strip)", "group": "rules", "critical": false, "status": "assumed", "source": "Assumption" },
+
+    "slopeRun":          { "v": 12,    "label": "Ramp slope: inches of run per inch of rise", "group": "rules", "critical": false, "status": "design-rule", "source": "ADA 405.2 1:12. 1:10 allowed only with warning (owner's rule)." },
+    "clearWidth":        { "v": 36,    "label": "Clear width between handrails", "group": "rules", "critical": false, "status": "design-rule", "source": "ADA 405.5" },
+    "landingLength":     { "v": 60,    "label": "Landing length (top, bottom, turns)", "group": "rules", "critical": false, "status": "design-rule", "source": "ADA 405.7.3 / 405.7.4; IRC minimum is 36 in" },
+    "handrailHeight":    { "v": 36,    "label": "Handrail height (top of rail above ramp surface)", "group": "rules", "critical": false, "status": "design-rule", "source": "ADA 505.4 34–38 in" },
+    "liveLoadPsf":       { "v": 100,   "label": "Design floor load (pounds per square foot)", "group": "rules", "critical": false, "status": "design-choice", "source": "Conservative choice; higher than a residential deck. Have a pro confirm." },
+    "pointLoadLb":       { "v": 600,   "label": "Heaviest wheelchair + rider + helper", "group": "rules", "critical": false, "status": "owner-default", "source": "owner default" },
+    "liftFootW":         { "v": 50,    "label": "Platform lift footprint: width", "group": "lift", "critical": false, "status": "published", "source": "Harmar RPL400 footprint 50 x 70 in (medicaldepartmentstore.com listing). Varies by model." },
+    "liftFootL":         { "v": 70,    "label": "Platform lift footprint: length", "group": "lift", "critical": false, "status": "published", "source": "Harmar RPL400 footprint 50 x 70 in. Varies by model." },
+    "liftApproach":      { "v": 48,    "label": "Clear floor in front of the lift entry", "group": "rules", "critical": false, "status": "design-rule", "source": "ADA 305.3 clear floor space 30 x 48 in (straight approach)" },
+    "taxRate":           { "v": 9.75,  "label": "Sales tax (%)", "group": "money", "critical": false, "status": "estimate", "source": "TN 7% state + Rutherford County 2.75% local (verify on receipt)" },
+    "contingency":       { "v": 10,    "label": "Waste and contingency (%)", "group": "money", "critical": false, "status": "owner-rule", "source": "Owner" }
+  },
+
+  "lumber": {
+    "note": "Actual (dressed) sizes, not the name size.",
+    "2x4": { "t": 1.5, "d": 3.5 },
+    "2x6": { "t": 1.5, "d": 5.5 },
+    "2x8": { "t": 1.5, "d": 7.25 },
+    "4x4": { "t": 3.5, "d": 3.5 },
+    "kerf": 0.125,
+    "stockLengths": [96, 120, 144, 168, 192]
+  }
+}

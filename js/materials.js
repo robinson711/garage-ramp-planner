@@ -1,0 +1,264 @@
+// Turns a ramp layout into framing parts, a cut list, a shopping list and a cost.
+// Everything is generated from the layout and the values table, so drawings, parts,
+// cuts and costs always agree.
+import { boundsOf } from './ramp.js';
+
+export const DECKING = {
+  wood: { id: 'wood', label: 'Pressure-treated wood deck boards (5/4 x 6)', thick: 1.0, width: 5.5, gap: 0.125, stock: 'deck', screw: 'deckScrew', screwsPerCrossing: 2, maxJoistSpacing: 16 },
+  trex: { id: 'trex', label: 'Trex Enhance Basics composite deck boards (1 x 6)', thick: 0.94, width: 5.5, gap: 0.1875, stock: 'trex', screw: 'trexScrew', screwsPerCrossing: 2, maxJoistSpacing: 16 },
+};
+
+/** Stock lumber available, with the price key for each length. */
+export const STOCK = {
+  '2x6': { label: '2x6 treated (Above Ground)', t: 1.5, d: 5.5, lengths: { 96: '2x6x8', 144: '2x6x12', 192: '2x6x16' } },
+  '2x8GC': { label: '2x8 treated GROUND CONTACT', t: 1.5, d: 7.25, lengths: { 96: '2x8x8', 144: '2x8x12' } },
+  '4x4GC': { label: '4x4 treated GROUND CONTACT', t: 3.5, d: 3.5, lengths: { 96: '4x4x8', 120: '4x4x10' } },
+  deck: { label: '5/4x6 treated deck board', t: 1.0, d: 5.5, lengths: { 96: 'deck8', 144: 'deck12' } },
+  trex: { label: 'Trex Enhance Basics 1x6', t: 0.94, d: 5.5, lengths: { 144: 'trex12' } },
+};
+
+const JOIST_SPACING = 12; // in on center: closer than the 16 in Trex and deck boards allow, for wheel loads
+const MAX_SUPPORT = 48;   // in between support lines under the joists
+const TRANSITION_RISE = 1.25; // rubber threshold ramp at the bottom
+
+function r16(x) { return Math.round(x * 16) / 16; }
+
+/**
+ * Frame one built segment. Returns parts with labels.
+ * seg: { kind:'run'|'landing', r, dir?, zTop, zBot, z, run }
+ */
+export function frameSegment(v, seg, deck, ctx) {
+  const parts = [];
+  const add = (p) => parts.push({ seg: seg.id, ...p, len: r16(p.len) });
+  const b = boundsOf(seg.r);
+  const K = ctx.K;
+  const J = 5.5; // 2x6 joist depth
+  if (seg.kind === 'run') {
+    const along = seg.dir === '+x' || seg.dir === '-x' ? b.x1 - b.x0 : b.y1 - b.y0;
+    const slope = ctx.slope;
+    const wd = K.deck;
+    const nJ = Math.ceil(wd / JOIST_SPACING) + 1;
+    const isLast = ctx.isLast;
+    // Height of the deck surface at distance s from the top of this run.
+    const h = (s) => seg.zTop - s / slope;
+    const runLen = isLast ? along - TRANSITION_RISE * slope : along; // last run stops where the rubber transition starts
+    // Where 2x6 joists stop (their bottom 1-1/2 in off the floor, on a flat ground-contact sleeper).
+    const sFlat = (seg.zTop - (deck.thick + J + 1.5)) * slope;
+    const joistEnd = Math.min(runLen, sFlat);
+    const factor = Math.sqrt(1 + 1 / (slope * slope)); // sloped length / horizontal length
+    // Joists (2x6) from top to joistEnd.
+    const jLen = joistEnd * factor;
+    add({ label: `${seg.id}-J`, name: `Joist, ${seg.label.toLowerCase()}`, stock: '2x6', len: jLen, qty: nJ, note: `Ends cut at a 1:${slope} angle (${(Math.atan(1 / slope) * 180 / Math.PI).toFixed(1)}°)` });
+    // Toe: tapered ground-contact pieces below the 2x6 joists.
+    if (isLast && sFlat < runLen) {
+      const toeLen = (runLen - sFlat) * factor;
+      const hiH = h(sFlat) - deck.thick, loH = h(runLen) - deck.thick;
+      add({ label: `${seg.id}-T`, name: 'Tapered toe joist (rip on a long angle)', stock: '2x8GC', len: toeLen, qty: nJ, width: hiH, taper: [r16(hiH), r16(Math.max(0, loH))], note: `Rip from ${r16(hiH)} in tall down to ${r16(Math.max(0.125, loH))} in` });
+      add({ label: `${seg.id}-S`, name: 'Flat sleeper under joist ends', stock: '2x8GC', len: wd, qty: 1, note: 'Lies flat on the floor' });
+    }
+    // Support lines every 48 in or less from the top to joistEnd.
+    const nSpans = Math.max(1, Math.ceil(joistEnd / MAX_SUPPORT));
+    const lines = [];
+    for (let i = 1; i <= nSpans; i++) lines.push((joistEnd * i) / nSpans);
+    // Top end hangs on the landing rim (hangers). Last line at joistEnd sits on the flat sleeper if this is the toe run.
+    let beams = 0, blocks = [];
+    const posts = [];
+    for (const s of lines) {
+      if (!isLast && seg.hangBottom && Math.abs(s - joistEnd) < 0.01) continue; // the landing carries this end
+      const jb = h(s) - deck.thick - J; // joist bottom height
+      const atSleeper = isLast && Math.abs(s - sFlat) < 0.01;
+      if (!atSleeper) {
+        if (jb - J >= 1.5) { beams++; ctx.bolts += 4; }
+        else if (jb >= 1.5) blocks.push(jb); // short ground-contact blocks under each joist
+        else if (jb > 0) blocks.push(Math.max(jb, 0.75));
+      }
+      posts.push(h(s) + v.handrailHeight);
+    }
+    // Posts also at the very top of the run (shared with landing posts) are provided by the landing.
+    if (isLast) posts.push(h(runLen) + v.handrailHeight); // post at the bottom end for the rail
+    if (beams) add({ label: `${seg.id}-B`, name: 'Cross beam under joists (bolted to posts)', stock: '2x6', len: wd, qty: beams });
+    if (blocks.length) blocks.forEach((bh, i) => add({ label: `${seg.id}-K${i + 1}`, name: 'Support block under each joist (stand on end)', stock: '4x4GC', len: bh, qty: nJ }));
+    posts.forEach((ph, i) => add({ label: `${seg.id}-P${i + 1}`, name: 'Post, one each side (floor to handrail top)', stock: '4x4GC', len: ph, qty: 2 }));
+    // Curbs on both sides (2x6 on edge on the deck).
+    add({ label: `${seg.id}-C`, name: 'Curb, on edge along each side', stock: '2x6', len: runLen * factor, qty: 2, note: 'Keeps wheels from rolling off (ADA 405.9.2)' });
+    // Decking boards across the run.
+    const nBoards = Math.ceil((runLen * factor) / (deck.width + deck.gap));
+    add({ label: `${seg.id}-D`, name: 'Deck board, across the ramp', stock: deck.stock, len: wd, qty: nBoards });
+    ctx.boardJoistCrossings += nBoards * nJ;
+    ctx.hangers += nJ * (seg.hangTop ? 1 : 0) + nJ * (seg.hangBottom ? 1 : 0);
+    ctx.bolts += posts.length * 2 * 2; // each post: 2 bolts through the rim joist
+    ctx.grk += lines.length * nJ * 2 + posts.length * 2 * 2; // joists to beams, curbs to posts
+    ctx.brackets += posts.length * 2;
+    ctx.railLen += 2 * (runLen * factor + 12 * (isLast ? 1 : 0));
+    ctx.gripLen += nBoards > 0 ? Math.ceil(runLen / 12) * wd : 0; // one strip across every foot
+    ctx.cutEnds += parts.length * 2;
+    ctx.runLines.push({ seg: seg.id, nJ, posts: posts.length, beams, blocks: blocks.length });
+    return parts;
+  }
+  // Landing.
+  const wx = b.x1 - b.x0, wy = b.y1 - b.y0;
+  const isTop = seg.id === 'L0';
+  // Deck size inside the posts.
+  const dx = isTop ? wx - K.post : wx - 2 * K.post;
+  const dy = wy - 2 * K.post;
+  const z = seg.z;
+  const nJ = Math.ceil(dy / JOIST_SPACING) + 1;
+  const jb = z - deck.thick - J;
+  add({ label: `${seg.id}-J`, name: `Joist, ${seg.label.toLowerCase()}`, stock: '2x6', len: dx, qty: nJ });
+  add({ label: `${seg.id}-R`, name: 'Rim joist across the joist ends', stock: '2x6', len: dy, qty: 2 });
+  const nLines = Math.max(2, Math.ceil(dx / MAX_SUPPORT) + 1);
+  if (jb - J >= 1.5) {
+    add({ label: `${seg.id}-B`, name: 'Cross beam under joists (bolted to posts)', stock: '2x6', len: dy, qty: nLines });
+    ctx.bolts += nLines * 4;
+  } else {
+    add({ label: `${seg.id}-K`, name: 'Support block under each joist (stand on end)', stock: '4x4GC', len: Math.max(jb, 0.75), qty: nJ * nLines });
+  }
+  const openSides = seg.openSides ?? (isTop ? 2 : 2);
+  const fullPost = z + v.handrailHeight;
+  const shortPost = Math.max(jb - J, 1.5); // posts on the wall side only carry the beam
+  const nFull = isTop ? nLines * 2 - 1 : nLines * 2;
+  add({ label: `${seg.id}-P`, name: 'Post (floor to handrail top)', stock: '4x4GC', len: fullPost, qty: nFull });
+  if (isTop) add({ label: `${seg.id}-PW`, name: 'Short post at the wall (carries the beam)', stock: '4x4GC', len: shortPost + J, qty: 1 });
+  const nBoards = Math.ceil(dx / (deck.width + deck.gap));
+  add({ label: `${seg.id}-D`, name: 'Deck board', stock: deck.stock, len: dy, qty: nBoards });
+  add({ label: `${seg.id}-C`, name: 'Curb on open sides', stock: '2x6', len: Math.max(dx, dy), qty: openSides });
+  ctx.boardJoistCrossings += nBoards * nJ;
+  ctx.bolts += nLines * 2 * 2;
+  ctx.grk += nLines * nJ * 2 + nFull * 2;
+  ctx.brackets += nFull;
+  ctx.railLen += openSides * Math.max(dx, dy);
+  ctx.hangers += 0;
+  ctx.gripLen += 0;
+  ctx.cutEnds += parts.length * 2;
+  return parts;
+}
+
+/** All parts for a ramp layout. */
+export function rampParts(v, layout, deckId = 'wood') {
+  const deck = DECKING[deckId];
+  const runs = layout.segs.filter((s) => s.kind === 'run');
+  const ctx = { K: layout.K, slope: layout.slope, bolts: 0, grk: 0, hangers: 0, brackets: 0, railLen: 0, gripLen: 0, boardJoistCrossings: 0, cutEnds: 0, runLines: [] };
+  const parts = [];
+  layout.segs.forEach((s, i) => {
+    if (s.kind === 'floor') return;
+    if (s.kind === 'run') {
+      const isLast = s === runs[runs.length - 1];
+      const prev = layout.segs[i - 1];
+      const next = layout.segs[i + 1];
+      ctx.isLast = isLast;
+      parts.push(...frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing') }, deck, ctx));
+    } else {
+      ctx.isLast = false;
+      parts.push(...frameSegment(v, s, deck, ctx));
+    }
+  });
+  return { parts, hardware: hardwareFrom(ctx, deck), deck, ctx };
+}
+
+function hardwareFrom(ctx, deck) {
+  const screws = ctx.boardJoistCrossings * deck.screwsPerCrossing;
+  return [
+    { key: deck.screw, qtyUnits: screws, why: `${screws} screws: 2 where each deck board crosses each joist` },
+    { key: 'hanger', qtyUnits: ctx.hangers, why: `${ctx.hangers} hangers: each run joist end that meets a landing` },
+    { key: 'sdScrew', qtyUnits: ctx.hangers * 10, why: `${ctx.hangers * 10} connector screws: 10 per hanger (check Simpson's chart)` },
+    { key: 'bolt', qtyUnits: ctx.bolts, why: `${ctx.bolts} bolts: 2 per post through the rim joist, 2 per beam end` },
+    { key: 'nut', qtyUnits: ctx.bolts, why: '1 nut per bolt' },
+    { key: 'washer', qtyUnits: ctx.bolts, why: '1 washer per bolt (nut side)' },
+    { key: 'grk', qtyUnits: ctx.grk, why: `${ctx.grk} structural screws: joists to beams, curbs to posts` },
+    { key: 'rail', qtyUnits: Math.ceil(ctx.railLen / 120), why: `${Math.round(ctx.railLen / 12)} ft of handrail; each 10-1/2 ft piece gives about 10 ft after joining` },
+    { key: 'bracket', qtyUnits: ctx.brackets, why: `${ctx.brackets} brackets: one at every post` },
+    { key: 'grip', qtyUnits: Math.ceil(ctx.gripLen / 180) , why: `${Math.round(ctx.gripLen / 12)} ft of grip strip: one strip across the ramp every foot` },
+    { key: 'copper', qtyUnits: 1, why: 'Brush on every cut end of treated wood' },
+    { key: 'toeRamp', qtyUnits: 1, why: 'Smooth step-free join between ramp end and floor' },
+    { key: 'light', qtyUnits: 1, why: 'Light over the ramp' },
+  ];
+}
+
+/* ---------------- Cut list optimizer ---------------- */
+
+/**
+ * Pack pieces into stock boards. pieces: [{label, len, qty, stock, width?}]
+ * Returns boards: [{stock, length, priceKey, cuts:[{label,len}], waste}]
+ * Uses first-fit decreasing, then shrinks each board to the shortest stock that holds its cuts.
+ * kerf is lost for every cut.
+ */
+export function packCuts(pieces, kerf = 0.125) {
+  const out = [];
+  const byStock = {};
+  for (const p of pieces) {
+    (byStock[p.stock] = byStock[p.stock] || []);
+    for (let i = 0; i < p.qty; i++) byStock[p.stock].push({ label: p.label, len: p.len, name: p.name, taper: p.taper });
+  }
+  for (const [stock, list] of Object.entries(byStock)) {
+    const lens = Object.keys(STOCK[stock].lengths).map(Number).sort((a, b) => a - b);
+    const maxL = lens[lens.length - 1];
+    list.sort((a, b) => b.len - a.len);
+    const bins = [];
+    for (const pc of list) {
+      if (pc.len > maxL) {
+        // Too long for one board: needs a splice. Split into equal pieces that fit.
+        const n = Math.ceil(pc.len / (maxL - kerf));
+        const each = r16(pc.len / n);
+        for (let k = 0; k < n; k++) placePiece(bins, { ...pc, len: each, label: pc.label + '-' + (k + 1), spliced: true }, maxL, kerf);
+        continue;
+      }
+      placePiece(bins, pc, maxL, kerf);
+    }
+    for (const bn of bins) {
+      const used = bn.cuts.reduce((s, c) => s + c.len, 0) + kerf * Math.max(0, bn.cuts.length - 1);
+      const L = lens.find((l) => l >= used - 1e-9);
+      out.push({ stock, length: L, priceKey: STOCK[stock].lengths[L], cuts: bn.cuts, used, waste: r16(L - used) });
+    }
+  }
+  return out;
+}
+
+function placePiece(bins, pc, maxL, kerf) {
+  let best = null, bestLeft = Infinity;
+  for (const bn of bins) {
+    const left = maxL - bn.used - kerf;
+    if (pc.len <= left + 1e-9 && left - pc.len < bestLeft) { best = bn; bestLeft = left - pc.len; }
+  }
+  if (best) { best.cuts.push(pc); best.used += kerf + pc.len; }
+  else bins.push({ cuts: [pc], used: pc.len });
+}
+
+/* ---------------- Costs ---------------- */
+
+/** Build the shopping list lines (lumber from packed boards, hardware from counts). */
+export function shoppingLines(boards, hardware, prices) {
+  const lines = [];
+  const count = {};
+  for (const b of boards) count[b.priceKey] = (count[b.priceKey] || 0) + 1;
+  for (const [key, qty] of Object.entries(count)) lines.push(lineFor(key, qty, prices, 'Lumber from the cut list'));
+  for (const h of hardware) {
+    if (!h.qtyUnits) continue;
+    const it = prices.items[h.key];
+    const qty = it && it.per ? Math.ceil(h.qtyUnits / it.per) : h.qtyUnits;
+    lines.push(lineFor(h.key, qty, prices, h.why));
+  }
+  return lines;
+}
+
+export function lineFor(key, qty, prices, why = '') {
+  const it = prices.items[key];
+  if (!it) return { key, name: key, qty, unitPrice: 0, total: 0, missing: true, why };
+  return { key, name: it.name, item: it.item, qty, unitPrice: it.price, total: Math.round(qty * it.price * 100) / 100,
+    url: it.url, date: it.date, estimate: !!it.estimate, unknown: !!it.unknown, source: it.source, warn: it.warn, store: it.store || 'Lowe\'s Murfreesboro', why };
+}
+
+/** Totals: subtotal, contingency, tax. Unit price overrides come from `overrides` (key -> price). */
+export function totals(lines, { taxRate = 9.75, contingency = 10, overrides = {} } = {}) {
+  let sub = 0;
+  const priced = lines.map((l) => {
+    const unit = overrides[l.key] != null && overrides[l.key] !== '' ? Number(overrides[l.key]) : l.unitPrice;
+    const total = Math.round(l.qty * unit * 100) / 100;
+    sub += total;
+    return { ...l, unitPrice: unit, total };
+  });
+  sub = Math.round(sub * 100) / 100;
+  const cont = Math.round(sub * contingency) / 100;
+  const tax = Math.round((sub + cont) * taxRate) / 100;
+  const grand = Math.round((sub + cont + tax) * 100) / 100;
+  return { lines: priced, subtotal: sub, contingency: cont, tax, total: grand, unknownCount: priced.filter((l) => l.unknown).length, estimateCount: priced.filter((l) => l.estimate).length };
+}

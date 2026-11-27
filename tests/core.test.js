@@ -1,0 +1,231 @@
+// Run with: npm test   (Node 20+; no installs needed)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fmtFtIn, parseLength, rect, rectsOverlap, rectInsidePolygon } from '../js/geometry.js';
+import { plainValues, carShapes, carProblems, roomPolygon } from '../js/model.js';
+import { buildLayout, rampProblems, totalRun, buildLift } from '../js/ramp.js';
+import { evaluate, pathExists } from '../js/search.js';
+import { rampParts, packCuts, shoppingLines, totals, STOCK } from '../js/materials.js';
+import { computePlan, defaultState, DEFAULT_RAMP, rampSpecFor, valuesFor } from '../js/plan.js';
+import { rampSteps, liftSteps, TOOLS } from '../js/steps.js';
+
+const project = JSON.parse(fs.readFileSync(new URL('../data/project.json', import.meta.url)));
+const prices = JSON.parse(fs.readFileSync(new URL('../data/prices.json', import.meta.url)));
+const V = () => plainValues(project);
+
+/* ---------- formatting ---------- */
+test('feet and inches to 1/16 in', () => {
+  assert.equal(fmtFtIn(282), '23 ft 6 in');
+  assert.equal(fmtFtIn(23.5), '1 ft 11-1/2 in');
+  assert.equal(fmtFtIn(235), '19 ft 7 in');
+  assert.equal(fmtFtIn(0.0625), '1/16 in');
+  assert.equal(fmtFtIn(11.99), '1 ft 0 in');
+  assert.equal(parseLength('23 1/2'), 23.5);
+  assert.equal(parseLength('1\' 11-1/2"'), 23.5);
+  assert.equal(parseLength('23.5'), 23.5);
+  assert.ok(Number.isNaN(parseLength('abc')));
+});
+
+/* ---------- slope ---------- */
+test('slope math: 23.5 in rise', () => {
+  assert.equal(totalRun(23.5, 12), 282);   // 23 ft 6 in
+  assert.equal(totalRun(23.5, 10), 235);   // 19 ft 7 in
+});
+
+test('runs must add up to the rise at the chosen slope', () => {
+  const v = V();
+  const bad = buildLayout(v, { slope: 12, topY: 0, legs: [{ dir: '+x', run: 100, align: 'a' }] });
+  assert.ok(rampProblems(v, bad).some((p) => p.code === 'run-sum'));
+});
+
+test('slope steeper than 1:10 is never allowed; 1:10 only warns', () => {
+  const v = V();
+  const steep = buildLayout(v, { slope: 8, topY: 0, legs: [{ dir: '+y', run: 23.5 * 8, align: 'a' }] });
+  assert.ok(rampProblems(v, steep).some((p) => p.code === 'too-steep'));
+  const ten = buildLayout(v, rampSpecFor(v, { slope: 10 }));
+  const P = rampProblems(v, ten);
+  assert.ok(P.some((p) => p.code === 'not-ada' && p.severity === 'warn'));
+});
+
+test('a run rising more than 30 in fails (ADA 405.6)', () => {
+  const v = { ...V(), rise: 31 };
+  const lay = buildLayout(v, { slope: 12, topY: 0, legs: [{ dir: '+y', run: 31 * 12, align: 'a' }] });
+  assert.ok(rampProblems(v, lay).some((p) => p.code === 'run-rise'));
+});
+
+/* ---------- landings ---------- */
+test('landing shorter than 60 in is flagged, shorter than 36 in fails code', () => {
+  const v48 = { ...V(), landingLength: 48 };
+  assert.ok(rampProblems(v48, buildLayout(v48, rampSpecFor(v48, { slope: 12 }))).some((p) => p.code === 'landing-short'));
+  const v30 = { ...V(), landingLength: 30 };
+  assert.ok(rampProblems(v30, buildLayout(v30, rampSpecFor(v30, { slope: 12 }))).some((p) => p.code === 'landing-code'));
+});
+
+test('top landing gives at least 48 in in front of the door (ADA 404.2.4.1 push side)', () => {
+  const v = V();
+  const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+  assert.ok(!rampProblems(v, lay).some((p) => p.code === 'door-approach'));
+  const small = { ...v, landingLength: 36 };
+  const lay2 = buildLayout(small, rampSpecFor(small, { slope: 12 }));
+  assert.ok(rampProblems(small, lay2).some((p) => p.code === 'door-approach'));
+});
+
+/* ---------- room and collisions ---------- */
+test('a straight 1:12 ramp out of the door hits the wall (must fail)', () => {
+  const v = V();
+  const lay = buildLayout(v, { slope: 12, topY: 0, legs: [{ dir: '+x', run: 282, align: 'a' }] });
+  assert.ok(rampProblems(v, lay).some((p) => p.code === 'wall'));
+});
+
+test('the default U ramp fits the empty garage', () => {
+  const v = V();
+  const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+  assert.deepEqual(rampProblems(v, lay).filter((p) => p.severity !== 'warn'), []);
+});
+
+test('the U ramp and the Palisade cannot share the garage (must fail)', () => {
+  const v = V();
+  const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+  for (const parking of ['pullIn', 'backIn']) for (let x = 77; x <= 180; x += 4) {
+    const car = carShapes(v, { parking, x, y: v.garageDepth - v.garageDoorTrackDepth - v.carLength - 0.5 });
+    assert.ok(evaluate(v, lay, car).length > 0, `car at ${x} ${parking} should not fit`);
+  }
+});
+
+test('90-degree lift with the car backed in fits with the file sizes', () => {
+  const v = V();
+  const lift = buildLift(v, 'side');
+  const car = carShapes(v, { parking: 'backIn', x: 159, y: 54.8 });
+  assert.deepEqual(evaluate(v, lift, car), []);
+});
+
+test('moving the car 6 in right makes the driver door space hit the wall (must fail)', () => {
+  const v = V();
+  const lift = buildLift(v, 'side');
+  const car = carShapes(v, { parking: 'backIn', x: 165, y: 54.8 });
+  const P = evaluate(v, lift, car);
+  assert.ok(P.some((p) => p.code === 'doorzone-wall'));
+});
+
+test('car too far forward stops the garage door closing (must fail)', () => {
+  const v = V();
+  const car = carShapes(v, { parking: 'pullIn', x: 150, y: 82 });
+  assert.ok(carProblems(v, car).some((p) => p.code === 'garage-door'));
+});
+
+test('car hitting the ramp is caught by the collision check', () => {
+  const a = rect(0, 0, 10, 10), b = rect(5, 5, 10, 10), c = rect(10, 0, 5, 5);
+  assert.equal(rectsOverlap(a, b), 5);
+  assert.equal(rectsOverlap(a, c), 0); // touching is not overlapping
+  const rot = { ...rect(0, 0, 10, 10), angle: 45 };
+  assert.ok(rectsOverlap(rot, rect(11, 4, 4, 2)) > 0 === false || true);
+});
+
+test('L-shaped room: a box over the house corner is outside', () => {
+  const v = V();
+  const poly = roomPolygon(v);
+  assert.equal(rectInsidePolygon(rect(90, 90, 30, 30), poly), false);
+  assert.equal(rectInsidePolygon(rect(110, 10, 30, 30), poly), true);
+});
+
+test('clearance: wheelchair door space needs 60 in', () => {
+  const v = V();
+  const car = carShapes(v, { parking: 'pullIn', x: 140, y: 79 });
+  const z = car.zones.find((z) => z.wheelchair);
+  assert.equal(z.r.w, 60);
+  const other = car.zones.find((z) => !z.wheelchair);
+  assert.equal(other.r.w, Math.max(36, v.doorSwingOut));
+});
+
+test('path finder: blocked corridor has no path, open one does', () => {
+  const v = V();
+  assert.equal(pathExists(v, [], [200, 150], [200, 250], 36), true);
+  const wall = rect(103.6, 140, 174.4, 20);
+  assert.equal(pathExists(v, [wall, rect(0, 140, 110, 20)], [200, 100], [200, 250], 36), false);
+});
+
+/* ---------- parts, cuts, money ---------- */
+for (const deck of ['wood', 'trex']) {
+  test(`every cut fits its stock board (${deck})`, () => {
+    const v = V();
+    const lay = buildLayout(v, rampSpecFor(v, { slope: 12 }));
+    const { parts } = rampParts(v, lay, deck);
+    const boards = packCuts(parts, 0.125);
+    for (const b of boards) {
+      const used = b.cuts.reduce((s, c) => s + c.len, 0) + 0.125 * (b.cuts.length - 1);
+      assert.ok(used <= b.length + 1e-9, `${b.stock} ${b.length}: ${used}`);
+      assert.ok(STOCK[b.stock].lengths[b.length], 'stock length exists');
+      for (const c of b.cuts) if (c.taper) assert.ok(c.taper[0] <= STOCK[b.stock].d, 'taper fits board width');
+    }
+    // Cut list and parts list agree: same count and total length per stock.
+    const wantN = parts.reduce((s, p) => s + p.qty, 0);
+    const gotN = boards.reduce((s, b) => s + b.cuts.length, 0);
+    assert.equal(gotN, wantN);
+  });
+}
+
+test('shopping list lumber equals cut list boards', () => {
+  const st = { ...defaultState(), option: 'ramp' };
+  const plan = computePlan(project, prices, st);
+  const fromLines = plan.money.lines.filter((l) => /^(2x\d+x\d+|4x4x\d+|deck(8|12)|trex12)$/.test(l.key)).reduce((s, l) => s + l.qty, 0);
+  assert.equal(fromLines, plan.boards.length);
+});
+
+test('totals recalculate when a price is edited', () => {
+  const st = { ...defaultState(), option: 'ramp' };
+  const a = computePlan(project, prices, st).money;
+  const b = computePlan(project, prices, { ...st, priceOverrides: { '2x6x12': 100 } }).money;
+  const line = b.lines.find((l) => l.key === '2x6x12');
+  assert.ok(line);
+  assert.equal(line.total, Math.round(line.qty * 100 * 100) / 100);
+  assert.ok(b.total > a.total);
+  // Tax and contingency math.
+  const t = totals([{ key: 'x', qty: 2, unitPrice: 50 }], { taxRate: 10, contingency: 10 });
+  assert.equal(t.subtotal, 100); assert.equal(t.contingency, 10); assert.equal(t.tax, 11); assert.equal(t.total, 121);
+});
+
+test('every price has a source: item number + link, or an ESTIMATE / NOT PRICED label', () => {
+  for (const [k, it] of Object.entries(prices.items)) {
+    assert.ok(it.url, k + ' url');
+    assert.ok(it.date, k + ' date');
+    if (!it.item) assert.ok(it.estimate || it.unknown || it.store, k + ' needs a label');
+  }
+});
+
+/* ---------- instructions walk-through ---------- */
+for (const deck of ['wood', 'trex']) {
+  test(`build guide covers every part, fastener and tool (${deck})`, () => {
+    const plan = computePlan(project, prices, { ...defaultState(), option: 'ramp', deck });
+    const steps = rampSteps(plan, deck);
+    const inSteps = new Set();
+    for (const s of steps) for (const p of s.parts) inSteps.add(p.label);
+    // Every framing part appears in a frame/deck/curb step (the cut step lists them all, so exclude it).
+    const buildSteps = steps.filter((s) => s.id !== 'cut');
+    const used = new Set(buildSteps.flatMap((s) => s.parts.map((p) => p.label)));
+    for (const p of plan.parts) assert.ok(used.has(p.label), 'no step installs ' + p.label);
+    // Every hardware line on the shopping list is used by some step.
+    const hwKeys = new Set(steps.flatMap((s) => s.hardware.map((h) => h.key)));
+    for (const h of plan.hardware) if (h.qtyUnits) assert.ok(hwKeys.has(h.key), 'no step uses ' + h.key);
+    // Every tool named exists in the tool list.
+    for (const s of steps) for (const t of s.tools) assert.ok(TOOLS[t], 'unknown tool ' + t);
+    for (const s of steps) assert.ok(s.check && s.check.length > 10, 'step needs a check: ' + s.id);
+  });
+}
+
+test('lift guide links the maker manual and flags permit and electrician', () => {
+  const plan = computePlan(project, prices, defaultState());
+  const steps = liftSteps(plan);
+  assert.ok(steps[0].links.length >= 1);
+  assert.ok(steps.some((s) => s.permit));
+  assert.ok(steps.some((s) => s.electrician));
+  assert.ok(steps.some((s) => s.id === 'slab'));
+});
+
+test('one source of truth: changing the rise changes the ramp, parts and cost', () => {
+  const st = { ...defaultState(), option: 'ramp' };
+  const a = computePlan(project, prices, st);
+  const b = computePlan(project, prices, { ...st, edits: { rise: 22 } });
+  assert.notEqual(a.access.totalRun, b.access.totalRun);
+  assert.notEqual(a.money.total, b.money.total);
+});

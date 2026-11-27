@@ -1,0 +1,27 @@
+# Private source files: never commit. They hold photos, names and GPS location.
+*.zip
+*.heic
+*.HEIC
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.png
+*.PNG
+*.mov
+*.MOV
+*.usdz
+*.USDZ
+*.dxf
+*.DXF
+*.pdf
+*.PDF
+scan.json
+meta.json
+uploads/
+scans/
+photos/
+# Local tooling
+node_modules/
+.DS_Store
+*.log
