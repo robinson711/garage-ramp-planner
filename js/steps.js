@@ -90,7 +90,7 @@ export function rampSteps(plan, deckLabel) {
     words: [
       'Use the printed cut list. Cut one board at a time, pieces left to right, as drawn. Each cut allows 1/8 in for the blade.',
       'Write the part label (for example R1-J) on each piece in pencil, on the face that will be hidden.',
-      `Ramp joists (the parts labeled R…-J): cut both ends at ${angle.toFixed(1)}° from square, so the end is plumb (straight up and down) when the joist slopes 1 in every ${slope} in. Set the circular saw base or a speed square to ${angle.toFixed(1)}°. Cut one, hold it in place, check, then use it as a pattern for the rest.`,
+      `Ramp joists (the parts labeled R…-J): cut both ends at ${angle.toFixed(1)}° from square, so the end is plumb (straight up and down) when the joist slopes 1 in every ${slope} in. Lay the joist flat and mark a line across its wide face ${angle.toFixed(1)}° off square with a speed square (a drop of ${fmtIn(Math.round(5.5 / slope * 16) / 16)} across the 5-1/2 in face). Keep the saw blade straight up (0° bevel) and cut on the line, or use a miter saw set to ${angle.toFixed(1)}°. Cut one, hold it in place, check, then use it as a pattern for the rest.`,
       ...(toe ? [`Tapered toe pieces (${toe.id}-T): mark the tall end ${fmtIn(toe.zTop - toe.sFlat / toe.slope - toe.deckThick)} and the thin end ${fmtIn(Math.max(0.125, toe.toeLowH))} on the board, snap a line between them, clamp a straight board as a fence and rip along the line. Rip one, check it on the floor, then copy it.`] : []),
       'Posts: cut each post square to its listed length. The posts are cut long enough to carry the handrail. Do not trim them shorter.',
       plan.parts.some((p) => /GC|^2x6$/.test(p.stock) || p.stock === 'deck') ? 'Brush wood preservative on every cut end and ripped face of TREATED wood (posts, beams, sleepers, toe pieces and any treated 2x6). Let it dry before you assemble.' : 'No preservative is needed on untreated wood.',
@@ -175,6 +175,7 @@ export function rampSteps(plan, deckLabel) {
       'Set each curb flush with the outside edge of the deck, tight against the posts.',
       'Drive 2 structural screws through the curb into each post, and 1 screw down through the curb and the deck into the outer joist every 16 in.',
       'Where two curbs meet at a landing corner, butt them tight and screw them together.',
+      `Curbs on a ramp run slope with the ramp. Where a run curb butts against a landing curb or a post, cut its end ${angle.toFixed(1)}° off square (the same cut as the ramp joists) so it closes tight.`,
     ],
     parts: plan.parts.filter((p) => p.label.endsWith('-C')).map(ref), hardware: [{ key: 'grk', qty: '2 per post + 1 every 16 in' }],
     tools: ['drill', 'clamps', 'tape'], safety: ['eyes'],
