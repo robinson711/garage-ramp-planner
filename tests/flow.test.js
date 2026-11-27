@@ -13,7 +13,7 @@ const prices = JSON.parse(fs.readFileSync(new URL('../data/prices.json', import.
 test('compare: the 1:11 L ramps and the later lift fit with the car inside; the 1:12 U ramp does not', () => {
   const rows = compareAll(project, prices, defaultState());
   const fits = rows.filter((r) => r.fits).map((r) => r.option + ':' + (r.liftVariant || r.slope + (r.deck ? ':' + r.deck : '')));
-  assert.deepEqual(fits, ['ramp:11:wood', 'ramp:11:trex', 'alum:11', 'lift:side']);
+  assert.deepEqual(fits, ['ramp:11:wood', 'ramp:11:trex', 'ramp:11:wood', 'alum:11', 'lift:side']);
   assert.ok(!rows.find((r) => r.option === 'ramp' && r.slope === 12).fits);
   for (const r of rows.filter((x) => !x.fits)) assert.ok(r.problems.length > 0, r.name + ' must say why it does not fit');
 });

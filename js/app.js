@@ -236,6 +236,7 @@ function screenGarage() {
     ${state.option !== 'lift' ? `<fieldset class="choices small"><legend>Ramp details</legend>
       <label>Shape <select data-set="rampShape">${Object.entries(RAMP_SHAPES).map(([k, s]) => `<option value="${k}" ${state.rampShape === k ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label>Slope <select data-set="slope">${SLOPES.map((n) => `<option value="${n}" ${state.slope === n ? 'selected' : ''}>${esc(slopeLabel(n, valuesFor(project, state)))}</option>`).join('')}</select></label>
+      ${state.option === 'ramp' ? `<label>Framing lumber <select data-set="framing"><option value="treated" ${(state.framing || 'treated') === 'treated' ? 'selected' : ''}>Pressure-treated</option><option value="untreated" ${state.framing === 'untreated' ? 'selected' : ''}>Untreated (protected indoor area)</option></select></label>` : ''}
       ${state.option === 'ramp' ? `<label>Deck boards <select data-set="deck"><option value="wood" ${state.deck === 'wood' ? 'selected' : ''}>Treated wood</option><option value="trex" ${state.deck === 'trex' ? 'selected' : ''}>Trex composite</option></select></label>` : ''}
     </fieldset>` : ''}
     <div class="garage">
@@ -301,7 +302,7 @@ function screenCompare() {
   const v = valuesFor(project, state);
   const rows = [...compareCache.rows].sort((a, b) => a.money.total - b.money.total);
   // Gentlest slope that fits with the car inside, then the lowest cost. The lift is for later, if a wheelchair is needed.
-  const fits = rows.filter((r) => r.fits && r.option !== 'lift').sort((a, b) => (b.slope - a.slope) || (a.money.total - b.money.total));
+  const fits = rows.filter((r) => r.fits && r.option !== 'lift').sort((a, b) => (b.slope - a.slope) || (a.money.unknownCount - b.money.unknownCount) || (a.money.total - b.money.total));
   const best = fits[0];
   const rampFits = rows.some((r) => r.option !== 'lift' && r.fits);
   const roomOnly = (r) => {
@@ -313,7 +314,7 @@ function screenCompare() {
     ? `<div class="banner good"><h2>Recommended: ${esc(best.name)}</h2>
         <p>It is the gentlest ramp that fits with the Palisade parked inside, and the lowest-cost way to build it, <strong>if the tape confirms the sizes below</strong>. The car has to park in one spot, within about 2 in, so mark it on the floor.${best.slope < 12 ? ` It is 1:${best.slope}, a little steeper than the 1:12 target.` : ''} Parts total <strong>${esc(money(best.money.total))}</strong> with ${v.contingency}% contingency and ${v.taxRate}% tax.${' Labor is not included.'}</p>
         ${(best.warnings || []).length ? `<ul>${best.warnings.map((w) => `<li class="warnline">⚠ ${esc(w.msg)}</li>`).join('')}</ul>` : ''}
-        <p><button class="btn primary" data-choose='${esc(JSON.stringify({ option: best.option, liftVariant: best.liftVariant || state.liftVariant, slope: best.slope || 12, deck: best.deck || state.deck, rampShape: best.rampShape || state.rampShape }))}'>Use this choice</button></p></div>`
+        <p><button class="btn primary" data-choose='${esc(JSON.stringify({ option: best.option, liftVariant: best.liftVariant || state.liftVariant, slope: best.slope || 12, deck: best.deck || state.deck, framing: best.framing || 'treated', rampShape: best.rampShape || state.rampShape }))}'>Use this choice</button></p></div>`
     : `<div class="banner bad"><h2>No ramp fits yet</h2><p>No ramp is safe and fits with the car parked inside. Look at the problems below.</p></div>`;
   const u12 = rows.find((r) => r.option === 'ramp' && r.slope === 12);
   const plain = `<p class="banner warn"><strong>${!rampFits ? 'No ramp fits with the Palisade parked inside.' : u12 && !u12.fits ? 'A 1:12 ramp does not fit with the Palisade parked inside.' : ''}</strong> A ramp built for walking (30 in between the rails, 36 in landings) needs about ${esc(fmtFtIn(Math.round(v.rise * 12)))} of slope at 1:12. The garage is too short for that plus the car. The 1:12 U-shaped ramp fits only if the car parks outside. If a wheelchair is ever needed, the platform lift is the plan: it is listed below for later.</p>`;
@@ -326,7 +327,7 @@ function screenCompare() {
       return `<tr class="${r.fits ? 'fit' : 'nofit'}"><td><strong>${esc(r.name)}</strong>${r.option !== 'lift' && r.slope < 12 ? ' ' + tag('Steeper than 1:12', 'warn') : ''}${r.option === 'lift' ? ' ' + tag('Later, if a wheelchair is needed', 'warn') : ''}${r.money.unknownCount ? ' ' + tag(r.money.unknownCount + ' price(s) unknown', 'warn') : ''}${r.money.estimateCount ? ' ' + tag(r.money.estimateCount + ' ESTIMATE', 'warn') : ''}</td>
         <td>${r.fits ? '<span class="ok">✓ Fits</span>' : `<span class="no">✗ No</span> <small>${esc(r.problems[0] ? r.problems[0].msg : '')}${r.problems.length > 1 ? ` (+${r.problems.length - 1} more)` : ''}</small>`}${ro === true && !r.fits ? '<br><small>Fits the room if the car parks outside.</small>' : ''}</td>
         <td class="num">${esc(money(r.money.total))}</td>
-        <td><button class="btn small" data-choose='${esc(JSON.stringify({ option: r.option, liftVariant: r.liftVariant || state.liftVariant, slope: r.slope || state.slope, deck: r.deck || state.deck, rampShape: r.rampShape || state.rampShape }))}'>Look at it</button></td></tr>`;
+        <td><button class="btn small" data-choose='${esc(JSON.stringify({ option: r.option, liftVariant: r.liftVariant || state.liftVariant, slope: r.slope || state.slope, deck: r.deck || state.deck, framing: r.framing || 'treated', rampShape: r.rampShape || state.rampShape }))}'>Look at it</button></td></tr>`;
     }).join('')}</tbody></table></div>
     <h2>Used items</h2>
     <p>${esc(USED.noLift)}</p>
@@ -584,7 +585,7 @@ function onChange(e) {
   }
   if (d.set) {
     const val = d.set === 'slope' ? Number(t.value) : t.value;
-    set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' ? {} : { car: null }) }); return;
+    set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' || d.set === 'framing' ? {} : { car: null }) }); return;
   }
   if (d.doorUsed) { const doors = { ...state.doors, [d.doorUsed]: { ...state.doors[d.doorUsed], used: t.checked } }; set({ doors }); return; }
   if (d.confirm) { set({ confirmed: { ...(state.confirmed || {}), [d.confirm]: t.checked } }); return; }

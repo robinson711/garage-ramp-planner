@@ -58,6 +58,7 @@ export const RULES = [
   { rule: 'Electrical panel working space 36 in deep in front.', src: 'NEC 110.26 (not read)', verified: false },
   { rule: 'Tennessee state rules for home platform lifts (only if a lift is added later).', src: 'Not found; ask the county and the TN Dept. of Labor elevator unit', verified: false },
   { rule: 'Handrail post hold-downs, the fence top rail used as a handrail, and the hanger type at the ramp slope have not been checked by an engineer.', src: 'Planner design choice', verified: false },
+  { rule: 'Untreated framing is only for a dry, protected area. Wood in contact with concrete, or close to it, must be pressure-treated; the planner keeps every part within 6 in of the floor treated.', src: 'IRC R317.1 (not read)', verified: false },
   { rule: 'Trex on a ramp: Trex publishes no ramp or wet slip numbers. We add grip strips.', src: 'Trex Installation Guide (no ramp data)', verified: false },
 ];
 

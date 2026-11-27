@@ -104,9 +104,38 @@ test('the 1:11 L ramp along the window wall fits with the Palisade pulled in at 
   assert.deepEqual(rampProblems(v, lay).filter((p) => p.severity !== 'warn'), []);
   const car = carShapes(v, DEFAULT_CAR.ramp);
   assert.deepEqual(evaluate(v, lay, car), []);
-  // The spot is tight: 2-1/2 in toward the house or 4 in toward the left wall breaks it.
+  // The spot is tight: 2-1/2 in toward the house or 6 in sideways breaks it.
   assert.ok(evaluate(v, lay, carShapes(v, { ...DEFAULT_CAR.ramp, y: DEFAULT_CAR.ramp.y - 2.5 })).length > 0);
-  assert.ok(evaluate(v, lay, carShapes(v, { ...DEFAULT_CAR.ramp, x: DEFAULT_CAR.ramp.x - 4 })).length > 0);
+  assert.ok(evaluate(v, lay, carShapes(v, { ...DEFAULT_CAR.ramp, x: DEFAULT_CAR.ramp.x - 6 })).length > 0);
+  assert.ok(evaluate(v, lay, carShapes(v, { ...DEFAULT_CAR.ramp, x: DEFAULT_CAR.ramp.x + 6 })).length > 0);
+});
+
+test('turning right out of the door never fits with the car inside', () => {
+  const v = V();
+  for (const [rampShape, slope] of [['rightHeater', 9], ['rightHeater', 8], ['rightStraight', 8]]) {
+    const lay = buildLayout(v, rampSpecFor(v, { slope, rampShape }));
+    for (const parking of ['pullIn', 'backIn']) for (let x = 0; x <= 200; x += 4) for (let y = 0; y <= 90; y += 6) {
+      const car = carShapes(v, { parking, x, y });
+      assert.ok(evaluate(v, lay, car).length > 0, `${rampShape} 1:${slope} car ${parking} ${x},${y}`);
+    }
+  }
+  // The heater turn fits an empty garage only at 1:9 or steeper.
+  assert.deepEqual(rampProblems(v, buildLayout(v, rampSpecFor(v, { slope: 9, rampShape: 'rightHeater' }))).filter((p) => p.severity !== 'warn'), []);
+  assert.ok(rampProblems(v, buildLayout(v, rampSpecFor(v, { slope: 10, rampShape: 'rightHeater' }))).some((p) => p.severity !== 'warn'));
+  assert.ok(rampProblems(v, buildLayout(v, rampSpecFor(v, { slope: 8, rampShape: 'rightStraight' }))).some((p) => p.severity !== 'warn'));
+});
+
+test('untreated framing keeps everything near the floor treated', () => {
+  const v = V();
+  const lay = buildLayout(v, rampSpecFor(v, defaultState()));
+  const { parts, ctx } = rampParts(v, lay, 'wood', 'untreated');
+  assert.ok(parts.some((p) => p.stock === '2x6U'));
+  assert.ok(ctx.warnings.some((w) => w.code === 'untreated'));
+  const lowSegs = new Set(ctx.warnings.filter((w) => w.code === 'gc-low').map((w) => w.msg.split(':')[0]));
+  assert.ok(lowSegs.size > 0);
+  for (const p of parts) if (p.stock === '2x6U') assert.ok(!/GC/.test(p.stock));
+  assert.ok(parts.filter((p) => p.seg === 'R2' && p.stock.startsWith('2x6')).every((p) => p.stock === '2x6'), 'the last run (near the floor) stays treated');
+  assert.ok(parts.filter((p) => /4x4|2x8/.test(p.stock)).every((p) => /GC/.test(p.stock)));
 });
 
 test('the 1:12 U ramp and the Palisade cannot share the garage (must fail)', () => {

@@ -30,6 +30,39 @@
       "url": "https://www.lowes.com/pd/Severe-Weather-Common-2-in-x-6-in-x-16-ft-Actual-1-5-in-x-5-5-in-x-16-ft-2-Prime-Treated-Lumber/4564678",
       "date": "2026-11-26"
     },
+    "2x6x8u": {
+      "name": "Top Choice 2x6x8 #2 Prime Southern Yellow Pine kiln-dried (untreated)",
+      "item": "73600",
+      "price": 0,
+      "unknown": true,
+      "url": "https://www.lowes.com/pd/Top-Choice-2-in-x-6-in-x-8-ft-Southern-Yellow-Pine-Lumber-Common-1-5-in-x-5-5-in-x-8-ft-Actual/1000028789",
+      "warn": "Lowe's does not show this price online without picking a store (checked 2026-11-27). Type the Murfreesboro store price on the Shop screen.",
+      "unit": "each",
+      "date": "2026-11-27",
+      "source": "Product page read 2026-11-27: item number shown, price not shown online."
+    },
+    "2x6x12u": {
+      "name": "Top Choice 2x6x12 #2 Prime Southern Yellow Pine kiln-dried (untreated)",
+      "item": "74168",
+      "price": 0,
+      "unknown": true,
+      "url": "https://www.lowes.com/pd/Top-Choice-2-in-x-6-in-x-12-ft-Southern-Yellow-Pine-Lumber-Common-1-5-in-x-5-5-in-x-12-ft-Actual/1000028797",
+      "warn": "Lowe's does not show this price online without picking a store (checked 2026-11-27). Type the Murfreesboro store price on the Shop screen.",
+      "unit": "each",
+      "date": "2026-11-27",
+      "source": "Product page read 2026-11-27: item number shown, price not shown online."
+    },
+    "2x6x16u": {
+      "name": "Top Choice 2x6x16 #2 Prime Southern Yellow Pine kiln-dried (untreated)",
+      "item": "74740",
+      "price": 0,
+      "unknown": true,
+      "url": "https://www.lowes.com/pd/Top-Choice-2-in-x-6-in-x-16-ft-Southern-Yellow-Pine-Lumber-Common-1-5-in-x-5-5-in-x-16-ft-Actual/1000028805",
+      "warn": "Lowe's does not show this price online without picking a store (checked 2026-11-27). Type the Murfreesboro store price on the Shop screen.",
+      "unit": "each",
+      "date": "2026-11-27",
+      "source": "Product page read 2026-11-27: item number shown, price not shown online."
+    },
     "2x8x8": {
       "name": "Severe Weather 2x8x8 #2 Prime SYP pressure treated (Ground Contact)",
       "item": "278248",

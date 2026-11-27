@@ -26,13 +26,19 @@ export const RAMP_SHAPES = {
   // Out of the door toward the window wall, turn, and run down the window wall toward the garage door.
   // At 1:11 this is the gentlest ramp that fits with the Palisade parked inside (30 in clear, 36 in landings).
   l: { name: 'L-shape along the window wall', spec: (slope) => ({ slope, topY: 7, legs: [{ dir: '+x', run: 77, align: 'a', landAlign: 'a' }, { dir: '+y', run: 180, align: 'b' }] }) },
+  // Out of the door, turn right toward the garage door. Never fits with the car inside: the ramp sits where the car must park.
+  rightStraight: { name: 'Right turn, straight toward the garage door', spec: (slope) => ({ slope, topY: 7, legs: [{ dir: '+y', run: 180, align: 'a' }] }) },
+  // Right turn, then a second right turn at the water heater corner. Fits only an empty garage, and only at 1:9 or 1:8.
+  rightHeater: { name: 'Right turn, then turn by the water heater', spec: (slope) => (slope <= 8
+    ? { slope, topY: 7, legs: [{ dir: '+y', run: 137, align: 'a', landAlign: 'b' }, { dir: '-x', run: 51, align: 'b' }] }
+    : { slope, topY: 7, legs: [{ dir: '+y', run: 145, align: 'a', landAlign: 'a' }, { dir: '-x', run: 66.5, align: 'a' }] }) },
   straight: { name: 'Straight', spec: (slope) => ({ slope, topY: 0, legs: [{ dir: '+x', run: 200, align: 'a' }] }) },
 };
 
 /** Default car spot per access type (found by the search with the files' sizes). */
 export const DEFAULT_CAR = {
   lift: { parking: 'backIn', x: 159, y: 54.8 },
-  ramp: { parking: 'pullIn', x: 111.75, y: 58.4 },
+  ramp: { parking: 'pullIn', x: 109.25, y: 58.4 },
 };
 
 export function defaultState() {
@@ -41,6 +47,7 @@ export function defaultState() {
     liftVariant: 'side',     // 'side' (90-degree) | 'straight'
     slope: 11,
     deck: 'wood',            // 'wood' | 'trex'
+    framing: 'treated',      // 'treated' | 'untreated' (protected indoor area)
     rampShape: 'l',          // key of RAMP_SHAPES
     rules: 'walk-30',        // design rules version: walking users, 30 in clear (wheelchair = add a lift later)
     rampSpec: null,          // null = the chosen shape, scaled to the rise
@@ -115,7 +122,7 @@ export function computePlan(project, prices, state) {
   const warnings = access.type === 'ramp' ? rampProblems(v, access).filter((p) => p.severity === 'warn') : [];
   let parts = [], boards = [], lines = [], hardware = [];
   if (access.type === 'ramp' && state.option === 'ramp') {
-    const rp = rampParts(v, access, state.deck);
+    const rp = rampParts(v, access, state.deck, state.framing || 'treated');
     parts = rp.parts; hardware = rp.hardware;
     boards = packCuts(parts, 0.125);
     lines = shoppingLines(boards, hardware, prices);
@@ -128,7 +135,7 @@ export function computePlan(project, prices, state) {
     lines = [lineFor('ezU', 1, prices, 'Kit sized for about 24 ft of ramp with landings (this price is for a U-shaped kit: ask the seller to price the L shape)')];
   }
   if (access.type === 'ramp' && car && (state.rampShape || 'l') === 'l' && !problems.length) {
-    warnings.push({ code: 'park-tight', msg: 'Tight fit: the car must park in one spot, within about 2 in front to back and side to side. The nose stops about 2 in from the top landing. Put a wheel stop on the floor and paint a mark for the driver-side mirror. The driver walks to the ramp behind the car, along the garage door (about 2 ft of room).' });
+    warnings.push({ code: 'park-tight', msg: 'Tight fit: the car must park in one spot, within about 2 in front to back and 5 in side to side. The nose stops about 2 in from the top landing. Put a wheel stop on the floor and paint a mark for the driver-side mirror. The driver walks to the ramp behind the car, along the garage door (about 2 ft of room).' });
   }
   const t = totals(lines, { taxRate: v.taxRate, contingency: v.contingency, overrides: state.priceOverrides || {} });
   return { deckId: state.deck, deckThick: DECKING[state.deck].thick, option: state.option, v, access, car, problems, warnings, parts, boards, hardware, money: t, room: roomPolygon(v), zones: fixedZones(v), door: houseDoor(v), K: rampConstants(v), unconfirmed: unconfirmed(project, state) };
@@ -172,12 +179,13 @@ export function compareAll(project, prices, state) {
   const variants = [
     { option: 'ramp', slope: 11, deck: 'wood', rampShape: 'l', name: 'Wood L-ramp 1:11, treated deck boards' },
     { option: 'ramp', slope: 11, deck: 'trex', rampShape: 'l', name: 'Wood L-ramp 1:11, Trex deck boards' },
+    { option: 'ramp', slope: 11, deck: 'wood', framing: 'untreated', rampShape: 'l', name: 'Wood L-ramp 1:11, untreated framing, treated deck boards' },
     { option: 'alum', slope: 11, rampShape: 'l', name: 'Aluminum modular L-ramp 1:11 (new kit)' },
     { option: 'ramp', slope: 12, deck: 'wood', rampShape: 'u', name: 'Wood U-ramp 1:12, treated deck boards' },
     { option: 'lift', liftVariant: 'side', name: 'Platform lift, 90-degree exit (new)' },
   ];
   for (const vr of variants) {
-    const st = { ...state, rampShape: 'l', ...vr, car: null, rampSpec: null };
+    const st = { ...state, rampShape: 'l', framing: 'treated', ...vr, car: null, rampSpec: null };
     // Best car spot for this access, found by the search.
     const v = valuesFor(project, st);
     const access = accessFor(v, st);

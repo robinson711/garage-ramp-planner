@@ -11,6 +11,7 @@ export const DECKING = {
 /** Stock lumber available, with the price key for each length. */
 export const STOCK = {
   '2x6': { label: '2x6 treated (Above Ground)', t: 1.5, d: 5.5, lengths: { 96: '2x6x8', 144: '2x6x12', 192: '2x6x16' } },
+  '2x6U': { label: '2x6 #2 Prime SYP kiln-dried, UNTREATED (indoor, dry, 6 in or more above the floor)', t: 1.5, d: 5.5, lengths: { 96: '2x6x8u', 144: '2x6x12u', 192: '2x6x16u' } },
   '2x8GC': { label: '2x8 treated GROUND CONTACT', t: 1.5, d: 7.25, lengths: { 96: '2x8x8', 144: '2x8x12' } },
   '4x4GC': { label: '4x4 treated GROUND CONTACT', t: 3.5, d: 3.5, lengths: { 96: '4x4x8', 120: '4x4x10' } },
   deck: { label: '5/4x6 treated deck board', t: 1.0, d: 5.5, lengths: { 96: 'deck8', 144: 'deck12' } },
@@ -159,24 +160,38 @@ export function frameSegment(v, seg, deck, ctx) {
 }
 
 /** All parts for a ramp layout. */
-export function rampParts(v, layout, deckId = 'wood') {
+/** Framing lumber choices. Untreated is only for a dry, protected indoor area; anything near the floor stays treated. */
+export const FRAMING = {
+  treated: { id: 'treated', label: 'Pressure-treated framing' },
+  untreated: { id: 'untreated', label: 'Untreated framing (protected indoor area)' },
+};
+
+export function rampParts(v, layout, deckId = 'wood', framing = 'treated') {
   const deck = DECKING[deckId];
   const runs = layout.segs.filter((s) => s.kind === 'run');
   const ctx = { K: layout.K, slope: layout.slope, bolts: 0, grk: 0, hangers: 0, brackets: 0, railLen: 0, gripLen: 0, boardJoistCrossings: 0, cutEnds: 0, runLines: [], holdDowns: 0, warnings: [] };
   const parts = [];
+  const add = (segParts, warnBefore) => {
+    // Untreated framing: swap the 2x6 parts of a segment, unless that segment comes within 6 in of the floor.
+    const low = ctx.warnings.slice(warnBefore).some((w) => w.code === 'gc-low');
+    if (framing === 'untreated' && !low) for (const p of segParts) if (p.stock === '2x6') p.stock = '2x6U';
+    parts.push(...segParts);
+  };
   layout.segs.forEach((s, i) => {
     if (s.kind === 'floor') return;
+    const w0 = ctx.warnings.length;
     if (s.kind === 'run') {
       const isLast = s === runs[runs.length - 1];
       const prev = layout.segs[i - 1];
       const next = layout.segs[i + 1];
       ctx.isLast = isLast;
-      parts.push(...frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing') }, deck, ctx));
+      add(frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing') }, deck, ctx), w0);
     } else {
       ctx.isLast = false;
-      parts.push(...frameSegment(v, s, deck, ctx));
+      add(frameSegment(v, s, deck, ctx), w0);
     }
   });
+  if (framing === 'untreated') ctx.warnings.push({ code: 'untreated', msg: 'Untreated framing is only for a dry, protected indoor area. Every part within 6 in of the concrete stays pressure-treated (posts, sleepers, the toe and the low end of the last run), because concrete wicks moisture (IRC R317.1, not read: UNVERIFIED). Wipe up water dripping off the car so it does not sit under the ramp. Keep galvanized or stainless fasteners: they also touch treated wood.' });
   return { parts, hardware: hardwareFrom(ctx, deck), deck, ctx };
 }
 
@@ -282,7 +297,8 @@ export function totals(lines, { taxRate = 9.75, contingency = 10, overrides = {}
     const unit = overrides[l.key] != null && overrides[l.key] !== '' ? Number(overrides[l.key]) : l.unitPrice;
     const total = Math.round(l.qty * unit * 100) / 100;
     sub += total;
-    return { ...l, unitPrice: unit, total };
+    const typed = overrides[l.key] != null && overrides[l.key] !== '';
+    return { ...l, unitPrice: unit, total, unknown: !!l.unknown && !typed };
   });
   sub = Math.round(sub * 100) / 100;
   const cont = Math.round(sub * contingency) / 100;
