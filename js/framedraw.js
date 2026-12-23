@@ -38,7 +38,7 @@ export function runPlan(g) {
   // Deck outline and joists.
   parts.push(`<rect x="${n(X(0))}" y="${n(Y(0))}" width="${n(g.runLen * sc)}" height="${n(wd)}" class="f-deck"/>`);
   for (let i = 0; i < g.nJ; i++) {
-    const y = Math.min(g.wd - 0.75, Math.max(0.75, i * g.spacing));
+    const y = (0.75 + i * g.spacing);
     const st = (i === 0 && (g.cutOuter || []).includes('low')) || (i === g.nJ - 1 && (g.cutOuter || []).includes('high')) ? g.overlapTop : 0;
     parts.push(`<rect x="${n(X(st))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.joistEnd - st) * sc)}" height="${n(Math.max(2, 1.5 * sc))}" class="f-joist"/>`);
     if (g.sFlat != null) parts.push(`<rect x="${n(X(g.sFlat))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.runLen - g.sFlat) * sc)}" height="${n(Math.max(2, 1.5 * sc))}" class="f-toe"/>`);
@@ -46,7 +46,7 @@ export function runPlan(g) {
   // Support lines.
   for (const ln of g.lines) {
     if (ln.type === 'beam') parts.push(`<rect x="${n(X(ln.s) - 3.25 * sc)}" y="${n(Y(0) - post)}" width="${n(6.5 * sc)}" height="${n(wd + 2 * post)}" class="f-beam"/>`);
-    else if (ln.type === 'block') for (let i = 0; i < g.nJ; i++) parts.push(`<rect x="${n(X(ln.s) - 1.75 * sc)}" y="${n(Y(Math.min(g.wd - 1.75, Math.max(1.75, i * g.spacing))) - 1.75 * sc)}" width="${n(3.5 * sc)}" height="${n(3.5 * sc)}" class="f-block"/>`);
+    else if (ln.type === 'block') for (let i = 0; i < g.nJ; i++) parts.push(`<rect x="${n(X(ln.s) - 1.75 * sc)}" y="${n(Y(Math.min(g.wd - 1.75, Math.max(1.75, 0.75 + i * g.spacing))) - 1.75 * sc)}" width="${n(3.5 * sc)}" height="${n(3.5 * sc)}" class="f-block"/>`);
     else if (ln.type === 'sleeper') parts.push(`<rect x="${n(X(ln.s) - 3.6 * sc)}" y="${n(Y(0))}" width="${n(7.25 * sc)}" height="${n(wd)}" class="f-block"/>`);
   }
   // Posts both sides.
@@ -71,7 +71,7 @@ export function runPlan(g) {
     parts.push(`<text x="${n(X(p.s))}" y="${n(Y(-g.post) - 6)}" text-anchor="middle" class="f-small">${esc(p.label)}${ln && kindName[ln.type] ? ' · ' + kindName[ln.type] : ''}</text>`);
   });
   // Name the parts right on the drawing.
-  const gapY = (k) => Y(Math.min(g.wd - 0.75, k * g.spacing) + g.spacing / 2) + 6;
+  const gapY = (k) => Y(0.75 + k * g.spacing + g.spacing / 2) + 6;
   parts.push(tag(X(Math.min(g.joistEnd, g.runLen) * 0.08) , gapY(1), 'joist'));
   if (g.posts[0]) parts.push(tag(X(g.posts[0].s) + post / 2 + 6, Y(g.wd) + post - 2, 'post (4x4)'));
   const bl = g.lines.find((l) => l.type === 'beam');
@@ -123,7 +123,7 @@ export function runSide(g, railH) {
     const ln = g.lines.find((l) => Math.abs(l.s - p.s) < 0.01);
     const tx = X(p.s) + 6, base = Y(p.h) - 4;
     parts.push(`<text x="${n(tx)}" y="${n(base - 2)}" class="f-small">${esc(p.label)}: ${esc(L(p.h))} tall</text>`);
-    if (ln && ln.type === 'beam') parts.push(`<text x="${n(X(p.s) + 6)}" y="${n(Y(ln.beamBottom) + 14)}" class="f-small">beam top ${esc(I(ln.beamTop))}</text>`);
+    if (ln && ln.type === 'beam') parts.push(`<text x="${n(X(p.s) + 6)}" y="${n(Y(ln.beamBottom) + 14)}" class="f-small">ply tops ${esc(I(ln.beamTopUp ?? ln.beamTop))} / ${esc(I(ln.beamTopDown ?? ln.beamTop))}</text>`);
   });
   parts.push(`<text x="${n(X(0))}" y="${n(Y(h(0)) - 8)}" class="f-small">deck top ${esc(I(g.zTop))}</text>`);
   const sx = Math.min(g.joistEnd, g.runLen) * 0.12;
@@ -141,7 +141,7 @@ export function landingPlan(g) {
   const X = (x) => x0 + x * sc, Y = (y) => y0 + y * sc;
   const parts = [];
   parts.push(`<rect x="${n(X(0))}" y="${n(Y(0))}" width="${n(g.dx * sc)}" height="${n(g.dy * sc)}" class="f-deck"/>`);
-  for (let i = 0; i < g.nJ; i++) { const y = Math.min(g.dy - 0.75, Math.max(0.75, i * g.spacing)); parts.push(`<rect x="${n(X(1.5))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.dx - 3) * sc)}" height="${n(1.5 * sc)}" class="f-joist"/>`); }
+  for (let i = 0; i < g.nJ; i++) { const y = (0.75 + i * g.spacing); parts.push(`<rect x="${n(X(1.5))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.dx - 3) * sc)}" height="${n(1.5 * sc)}" class="f-joist"/>`); }
   for (const x of [0, g.dx]) parts.push(`<rect x="${n(X(x) - (x ? 1.5 : 0) * sc)}" y="${n(Y(0))}" width="${n(1.5 * sc)}" height="${n(g.dy * sc)}" class="f-rim"/>`);
   for (let k = 0; k < g.nLines; k++) {
     const x = g.lineX ? g.lineX[k] : k * g.lineGap;
@@ -155,7 +155,7 @@ export function landingPlan(g) {
   if (paleHere) parts.push(tag(X(g.dx) + post / 2 + 8, Y(g.dy) + post + 14, 'pale post: cut short', 'start'));
   if (g.isTop) parts.push(`<rect x="${n(X(0) - post / 2 - 14)}" y="${n(Y(0) - post - 6)}" width="8" height="${n(g.dy * sc + 2 * post + 12)}" class="f-house"/><text x="${n(X(0) - post / 2 - 22)}" y="${n(Y(g.dy / 2))}" text-anchor="end" class="f-lbl">HOUSE</text><text x="${n(X(0) - post / 2 - 22)}" y="${n(Y(g.dy / 2) + 22)}" text-anchor="end" class="f-lbl">WALL</text>`);
   // Name the parts right on the drawing.
-  const j2 = Math.min(g.dy - 0.75, Math.max(0.75, 1 * g.spacing));
+  const j2 = (0.75 + 1 * g.spacing);
   parts.push(tag(X(g.dx / 2), Y(j2 + g.spacing / 2), 'joist', 'middle'));
   parts.push(tag(X(g.dx) - 1.5 * sc - 6, Y(g.spacing * 2.5) + 6, 'rim joist', 'end'));
   parts.push(tag(X(0) + post / 2 + 4, Y(g.dy) + post + 18, 'post (4x4)', 'start'));

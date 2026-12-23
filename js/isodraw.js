@@ -183,7 +183,7 @@ function landingSolids(g, x0 = 0, y0 = 0, color = null, withBlocks = true) {
   s.push(box(x0, x0 + 1.5, y0, y0 + g.dy, jb, jt, C('rim'), 'rim'));
   s.push(box(x0 + g.dx - 1.5, x0 + g.dx, y0, y0 + g.dy, jb, jt, C('rim'), 'rim'));
   for (let i = 0; i < g.nJ; i++) {
-    const yc = Math.min(g.dy - 0.75, Math.max(0.75, i * g.spacing));
+    const yc = (0.75 + i * g.spacing);
     s.push(box(x0 + 1.5, x0 + g.dx - 1.5, y0 + yc - 0.75, y0 + yc + 0.75, jb, jt, C('joist'), i === g.nJ - 1 ? 'joistNear' : 'joist'));
   }
   for (let k = 0; k < g.nLines; k++) {
@@ -256,7 +256,7 @@ export function runIso(g, railH) {
   const cutsAt = [0, jEnd];
   for (const ln of g.lines) if (ln.s < jEnd) cutsAt.push(Math.max(0, ln.s - 3.25), Math.min(jEnd, ln.s + 3.25));
   const cuts = [...new Set(cutsAt.map((x) => Math.round(x * 100) / 100))].sort((a, b) => a - b);
-  const joistY = Array.from({ length: g.nJ }, (_, i) => Math.min(g.wd - 0.75, Math.max(0.75, i * g.spacing)));
+  const joistY = Array.from({ length: g.nJ }, (_, i) => (0.75 + i * g.spacing));
   const cutLow = (g.cutOuter || []).includes('low'), cutHigh = (g.cutOuter || []).includes('high');
   joistY.forEach((yc, i) => {
     const start = (i === 0 && cutLow) || (i === g.nJ - 1 && cutHigh) ? g.overlapTop : 0;
@@ -280,8 +280,8 @@ export function runIso(g, railH) {
     });
   }
   for (const ln of g.lines) {
-    if (ln.type === 'beam') for (const [xa, xb] of [[ln.s - half - 1.5, ln.s - half], [ln.s + half, ln.s + half + 1.5]]) s.push(box(xa, xb, -g.post, g.wd + g.post, ln.beamTop - 5.5, ln.beamTop, PART_COLORS.beam, xa > ln.s ? 'beamNear' : 'beam'));
-    if (ln.type === 'block') joistY.forEach((yc) => s.push(box(ln.s - 1.75, ln.s + 1.75, yc - 0.75, yc + 0.75, 0, ln.joistBottom, PART_COLORS.gc, 'support')));
+    if (ln.type === 'beam') for (const [xa, xb, bt] of [[ln.s - half - 1.5, ln.s - half, ln.beamTopUp ?? ln.beamTop], [ln.s + half, ln.s + half + 1.5, ln.beamTopDown ?? ln.beamTop]]) s.push(box(xa, xb, -g.post, g.wd + g.post, bt - 5.5, bt, PART_COLORS.beam, xa > ln.s ? 'beamNear' : 'beam'));
+    if (ln.type === 'block') joistY.forEach((yc) => s.push(box(ln.s - 1.75, ln.s + 1.75, yc - 0.75, yc + 0.75, 0, ln.blockH ?? ln.joistBottom, PART_COLORS.gc, 'support')));
     if (ln.type === 'sleeper') s.push(box(ln.s - 7.25, ln.s, 0, g.wd, 0, 1.5, PART_COLORS.gc, 'sleeper'));
   }
   for (const p of g.posts) for (const [ya, yb] of [[-g.post, 0], [g.wd, g.wd + g.post]]) {

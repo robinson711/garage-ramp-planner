@@ -23,7 +23,9 @@ export const STOCK = {
   spindle: { label: '2x2 x 36 in treated deck spindle (baluster)', t: 1.25, d: 1.25, lengths: { 36: 'baluster' } },
 };
 
-const K_POST = 3.5; // 4x4 actual
+const K_POST = 3.5;
+/** Room left at a hung joist end for the hanger's side and nails before a return post (LUS26 seat about 1-3/4 in: UNVERIFIED). */
+const HANGER_CLEAR = 2; // 4x4 actual
 const JOIST_SPACING = 12; // in on center: closer than the 16 in Trex and deck boards allow, for wheel loads
 const MAX_SUPPORT = 48;   // in between support lines under the joists
 const TRANSITION_RISE = 1.25; // rubber threshold ramp at the bottom
@@ -81,7 +83,7 @@ export function frameSegment(v, seg, deck, ctx) {
       const atSleeper = isLast && Math.abs(s - sFlat) < 0.01;
       if (!atSleeper) {
         if (jb - J >= 1.5) { beams++; ctx.bolts8 += 4; } // doubled beam: one ply on each post face, 2 bolts through ply, post and ply at each end
-        else if (jb >= 1.5) blocks.push(jb); // short ground-contact blocks under each joist
+        else if (jb >= 1.5) blocks.push(h(s + K.post / 2) - deck.thick - J); // blocks under each joist, cut to their down-ramp (low) side so the sloped joist rests on that edge
         else if (jb > 0) { blocks.push(Math.max(jb, 0.75)); ctx.warnings.push({ code: 'thin-block', msg: `${seg.label}: a support block would be only ${r16(Math.max(jb, 0.75))} in tall. Use a ground-contact 2x sleeper or shims there instead, and have a pro check it.` }); }
         else ctx.warnings.push({ code: 'no-support', msg: `${seg.label}: no room for a support at ${Math.round(s)} in from its top. The joists rest on the sleeper there; check it.` });
       }
@@ -94,7 +96,7 @@ export function frameSegment(v, seg, deck, ctx) {
         if (!(belowOk && below - prevS <= MAX_SUPPORT)) posts.push({ s: above, h: h(above) + v.handrailHeight, nearSleeper: true });
         if (belowOk && below - (posts.length ? posts[posts.length - 1].s : 0) <= MAX_SUPPORT + 0.01) posts.push({ s: below, h: h(below) + v.handrailHeight, nearSleeper: true });
       } else posts.push({ s, h: h(s) + v.handrailHeight });
-      geoLines.push({ s, deckH: h(s), joistBottom: jb, type: atSleeper ? 'sleeper' : jb - J >= 1.5 ? 'beam' : jb >= 1.5 ? 'block' : 'none', beamTop: jb, beamBottom: jb - J });
+      geoLines.push({ s, deckH: h(s), joistBottom: jb, type: atSleeper ? 'sleeper' : jb - J >= 1.5 ? 'beam' : jb >= 1.5 ? 'block' : 'none', beamTop: jb, beamBottom: jb - J, beamTopUp: h(s - 1.75) - deck.thick - J, beamTopDown: h(s + 3.25) - deck.thick - J, blockH: h(s + K.post / 2) - deck.thick - J });
     }
     // Posts also at the very top of the run (shared with landing posts) are provided by the landing.
     if (isLast) {
@@ -137,7 +139,8 @@ export function frameSegment(v, seg, deck, ctx) {
         const local = (glob === 'a') === lowIsA ? 'low' : 'high';
         if (wall && local === seg.wallLocal) continue;
         const k = returns.length + 1;
-        const s0 = end === 'top' ? (seg.overlapTop || 0) : joistEnd - K.post;
+        // 2 in clear of the joist end, so the joist hanger's side and nails fit between the post and the landing.
+        const s0 = end === 'top' ? (seg.overlapTop || 0) + HANGER_CLEAR : joistEnd - K.post - HANGER_CLEAR;
         const ph = h(s0 + K.post / 2) + v.handrailHeight;
         returns.push({ end, local, over, s0, h: ph, label: `${seg.id}-PR${k}`, curb: `${seg.id}-CR${k}` });
         add({ label: `${seg.id}-PR${k}`, name: `Return post at the ${end} corner, where the landing is wider than the run (floor to handrail top)`, stock: '4x4GC', len: ph, qty: 1 });
@@ -168,14 +171,14 @@ export function frameSegment(v, seg, deck, ctx) {
       const jp = parts.find((p) => p.label === `${seg.id}-J`);
       jp.qty -= cutOuter.length;
       add({ label: `${seg.id}-JP`, name: `Outer joist that starts at the landing corner post: its top end butts the post and sits on a support block`, stock: '2x6', len: (joistEnd - seg.overlapTop) * factor, qty: cutOuter.length, note: jp.note });
-      const jbTop = h(seg.overlapTop) - deck.thick - J;
+      const jbTop = h(seg.overlapTop + K.post) - deck.thick - J; // cut to its down-ramp (low) side
       add({ label: `${seg.id}-JK`, name: 'Support block under the top end of that outer joist, tight against the landing post (stand on end, toe-screw to the joist and the post)', stock: '4x4GC', len: Math.max(1.5, jbTop), qty: cutOuter.length });
       ctx.grk += cutOuter.length * 6; // 2 angled through the joist end into the post, 2 block to joist, 2 block to post
       ctx.hangers -= cutOuter.length; // this joist has no hanger
     }
     const railPosts = posts.length * (wall ? 1 : 2) + returns.length, allPosts = railPosts + (wall ? posts.filter((pt) => pt.wallH).length : 0);
-    ctx.geom.push({ kind: 'run', id: seg.id, label: seg.label, dir: seg.dir, along, runLen, slope, zTop: seg.zTop, zBot: seg.zBot, wd, outer: K.outer, post: K.post, nJ, spacing: wd / (nJ - 1), joistEnd, sFlat: isLast && sFlat < runLen ? sFlat : null, isLast, hangTop: !!seg.hangTop, hangBottom: !!seg.hangBottom, deckThick: deck.thick, J, lines: geoLines, posts: posts.map((pt, i) => ({ ...pt, label: `${seg.id}-P${i + 1}` })), wallLocal: wall ? seg.wallLocal : null, wallName: wall ? wn : null, returns, cutOuter, overlapTop: seg.overlapTop || 0, factor, toeLowH: isLast ? h(runLen) - deck.thick : null });
-    if (railPosts) add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each handrail post (for the hold-down)', stock: '2x6', len: JOIST_SPACING - 1.5, qty: railPosts });
+    ctx.geom.push({ kind: 'run', id: seg.id, label: seg.label, dir: seg.dir, along, runLen, slope, zTop: seg.zTop, zBot: seg.zBot, wd, outer: K.outer, post: K.post, nJ, spacing: (wd - 1.5) / (nJ - 1), joistEnd, sFlat: isLast && sFlat < runLen ? sFlat : null, isLast, hangTop: !!seg.hangTop, hangBottom: !!seg.hangBottom, deckThick: deck.thick, J, lines: geoLines, posts: posts.map((pt, i) => ({ ...pt, label: `${seg.id}-P${i + 1}` })), wallLocal: wall ? seg.wallLocal : null, wallName: wall ? wn : null, returns, cutOuter, overlapTop: seg.overlapTop || 0, factor, toeLowH: isLast ? h(runLen) - deck.thick : null });
+    if (railPosts) add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each handrail post (for the hold-down)', stock: '2x6', len: (wd - 1.5) / (nJ - 1) - 1.5, qty: railPosts });
     ctx.holdDowns += railPosts;
     ctx.grk += railPosts * 4;
     // Curbs on both sides (2x6 on edge on the deck).
@@ -264,11 +267,11 @@ export function frameSegment(v, seg, deck, ctx) {
   const wallNames = { '+x': 'window wall', '-x': 'left wall', '-y': 'back wall', '+y': 'front wall' };
   add({ label: `${seg.id}-P`, name: 'Post (floor to handrail top)', stock: '4x4GC', len: fullPost, qty: nFull });
   if (nShort) add({ label: `${seg.id}-PW`, name: 'Post on the wall side: holds up the beam only, cut flush with the joist tops', stock: '4x4GC', len: z - deck.thick, qty: nShort });
-  ctx.geom.push({ kind: 'landing', id: seg.id, label: seg.label, isTop, z, wx, wy, dx, dy, post: K.post, nJ, spacing: dy / (nJ - 1), nLines, lineGap: (xB - xA) / (nLines - 1), lineX, joistTop: z - deck.thick, beamTop: jb, beamBottom: jb - J, hasBeams, fullPost, deckThick: deck.thick, J, middlePosts: nMid, midAll, sides, shortPosts, wallPost: nShort > 0, walls: wallSides.map((k) => ({ side: k, name: wallNames[k] })) });
+  ctx.geom.push({ kind: 'landing', id: seg.id, label: seg.label, isTop, z, wx, wy, dx, dy, post: K.post, nJ, spacing: (dy - 1.5) / (nJ - 1), nLines, lineGap: (xB - xA) / (nLines - 1), lineX, joistTop: z - deck.thick, beamTop: jb, beamBottom: jb - J, hasBeams, fullPost, deckThick: deck.thick, J, middlePosts: nMid, midAll, sides, shortPosts, wallPost: nShort > 0, walls: wallSides.map((k) => ({ side: k, name: wallNames[k] })) });
   const nBoards = Math.ceil(dx / (deck.width + deck.gap));
   add({ label: `${seg.id}-D`, name: 'Deck board', stock: deck.stock, len: dy, qty: nBoards });
   if (openSides) add({ label: `${seg.id}-C`, name: 'Curb on open sides', stock: '2x6', len: Math.max(...[...railSides, ...wallSides].map(sideLen)), qty: openSides });
-  if (nFull) add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each handrail post (for the hold-down)', stock: '2x6', len: JOIST_SPACING - 1.5, qty: nFull });
+  if (nFull) add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each handrail post (for the hold-down)', stock: '2x6', len: (dy - 1.5) / (nJ - 1) - 1.5, qty: nFull });
   ctx.holdDowns += nFull;
   ctx.grk += nJ * 4; // 2 screws through each rim into each joist end
   ctx.grk += nFull * 4; // hold-down screws are in their package; these are curb-to-post screws
