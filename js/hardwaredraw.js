@@ -116,10 +116,12 @@ function canSolids() { return [rod('z', 0, 0, 3, 0, 7, C.can, 20), rod('z', 0, 0
 function preservative() { return draw(canSolids(), [{ letter: '1', at: [2.5, 1.6, 4], text: 'Brush on cut ends' }], { label: 'Wood preservative', maxH: 150 }); }
 
 /** One picture per hardware key. Keys that share a picture share an id. */
-const PICTURE_OF = { bolt: 'boltSet', nut: 'boltSet', washer: 'boltSet', grk: 'grk', deckScrew: 'deckScrew', deckScrew3: 'deckScrew3', trexScrew: 'trexScrew', sdScrew: 'sdScrew', hanger: 'hanger', holdDown: 'holdDown', bracket: 'bracket', rail: 'rail', railCap: 'rail', railSleeve: 'rail', grip: 'grip', toeRamp: 'toeRamp', copper: 'copper' };
+const PICTURE_OF = { bolt8: 'boltSet8', grk8: 'grk8', railElbow: 'rail', bolt: 'boltSet', nut: 'boltSet', washer: 'boltSet', grk: 'grk', deckScrew: 'deckScrew', deckScrew3: 'deckScrew3', trexScrew: 'trexScrew', sdScrew: 'sdScrew', hanger: 'hanger', holdDown: 'holdDown', bracket: 'bracket', rail: 'rail', railCap: 'rail', railSleeve: 'rail', grip: 'grip', toeRamp: 'toeRamp', copper: 'copper' };
 const PICTURES = {
   boltSet: { title: 'Carriage bolt, washer and nut', make: boltSet, what: 'Holds beam boards to posts, and posts to joists. Drill a 1/2 in hole, tap the bolt through, then put the washer and nut on the far side and tighten.' },
-  grk: { title: 'Structural screw (5/16 x 4 in)', make: () => screw(4, 0.32, 0.12, C.ceramic, false, 'Structural screw'), what: 'Joins framing: rim to joist ends, joists down into beams, curbs to posts. Drive it with an impact driver; no pilot hole needed.' },
+  boltSet8: { title: 'Carriage bolt, 8 in long', make: boltSet, what: 'For the beam joints: ply, post and ply are 6-1/2 in thick, too much for the 6 in bolt. Same hole, washer and nut as the 6 in bolts.' },
+  grk8: { title: 'Structural screw (5/16 x 8 in)', make: () => screw(8, 0.32, 0.12, C.ceramic, false, 'Long structural screw'), what: 'Goes straight down through a joist into the beam under it (5-1/2 in of joist), and down through a curb and the deck into the joist (6-1/2 in). Drive it with an impact driver.' },
+  grk: { title: 'Structural screw (5/16 x 4 in)', make: () => screw(4, 0.32, 0.12, C.ceramic, false, 'Structural screw'), what: 'Joins framing: rim to joist ends, curbs to posts. Drive it with an impact driver; no pilot hole needed.' },
   deckScrew: { title: 'Deck screw (#10 x 2-1/2 in)', make: () => screw(2.5, 0.24, 0.1, C.ceramic, false, 'Deck screw'), what: 'Fastens deck boards to joists (and spindles to rails). Head goes flush with the surface.' },
   deckScrew3: { title: 'Deck screw (#10 x 3 in)', make: () => screw(3, 0.24, 0.1, C.ceramic, false, 'Deck screw, 3 in'), what: 'For the untreated 2x6 deck boards laid flat.' },
   trexScrew: { title: 'Trex deck screw', make: () => screw(2.5, 0.22, 0.1, C.black, false, 'Composite deck screw'), what: 'Made for Trex boards: the head does not mushroom the surface.' },

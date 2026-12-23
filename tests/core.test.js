@@ -306,7 +306,8 @@ test('window-wall grab rail: fewer posts and hold-downs, wall-side spindles drop
   const wall = computePlan(project, prices, { ...defaultState(project), backWall: 'gap', windowRail: 'wall' });
   const q = (p, k) => (p.money.lines.find((l) => l.key === k) || { qty: 0 }).qty;
   assert.ok(q(wall, 'holdDown') < q(posts, 'holdDown'));
-  assert.ok(wall.money.total < posts.money.total);
+  const posts4 = (p) => p.parts.filter((x) => x.stock === '4x4GC' && /-P/.test(x.label)).reduce((t, x) => t + x.qty * x.len, 0);
+  assert.ok(posts4(wall) < posts4(posts));
   assert.ok(wall.parts.some((x) => x.label === 'L1-PW') && wall.parts.some((x) => /^R2-P\dW$/.test(x.label)));
   assert.ok(!wall.parts.some((x) => /^(L0|R1)-P\d*W$/.test(x.label)));
   assert.equal(wall.problems.filter((x) => x.severity === 'bad').length, posts.problems.filter((x) => x.severity === 'bad').length);
@@ -314,14 +315,14 @@ test('window-wall grab rail: fewer posts and hold-downs, wall-side spindles drop
   assert.equal(sp('wall') * 2, sp('posts'));
 });
 
-test('flush back wall: door landing runs to the wall, car-side edge unchanged, 7 in more floor, rail on the wall', () => {
+test('flush back wall: door landing runs to the wall, car-side edge unchanged, 6-1/2 in more floor, rail on the wall', () => {
   const gap = computePlan(project, prices, { ...defaultState(project), backWall: 'gap' });
   const flush = computePlan(project, prices, { ...defaultState(project), backWall: 'flush' });
   const bb = (p, id) => { const s = p.access.segs.find((x) => x.id === id); return { y0: s.r.cy - s.r.h / 2, y1: s.r.cy + s.r.h / 2 }; };
-  assert.equal(bb(flush, 'L0').y0, 0);
+  assert.equal(bb(flush, 'L0').y0, 0.5);
   assert.equal(bb(flush, 'L0').y1, bb(gap, 'L0').y1);
-  assert.equal(bb(flush, 'R1').y0, 0);
-  assert.ok(Math.abs(bb(gap, 'B').y1 - bb(flush, 'B').y1 - 7) < 0.01);
+  assert.equal(bb(flush, 'R1').y0, 0.5);
+  assert.ok(Math.abs(bb(gap, 'B').y1 - bb(flush, 'B').y1 - 6.5) < 0.01);
   assert.equal(flush.problems.filter((x) => x.severity === 'bad').length, 0);
   assert.ok(flush.parts.some((x) => x.label === 'L0-PW') && flush.parts.some((x) => /^R1-P\dW$/.test(x.label)));
   assert.ok(!gap.parts.some((x) => /^(L0-PW|R1-P\dW)$/.test(x.label)));
@@ -329,4 +330,17 @@ test('flush back wall: door landing runs to the wall, car-side edge unchanged, 7
   assert.ok(flush.parts.some((x) => x.label === 'L0-PM'));
   // The open landing edge beside a narrower run gets a return post.
   assert.ok(flush.parts.some((x) => x.label === 'R1-PR1'));
+});
+
+test('audit fixes: landing boxes fill the layout, long bolts and screws listed, grip tape counted once, no post beside the thin toe', () => {
+  const p = computePlan(project, prices, defaultState(project));
+  const g = (id) => p.geom.find((x) => x.id === id);
+  for (const id of ['L0', 'L1']) assert.equal(g(id).dx, g(id).wx);
+  // Beam lines stay inside the box (the outer ply clears the house wall at L0).
+  assert.ok(g('L0').lineX[0] - 1.75 - 1.5 >= 0);
+  const q = (k) => (p.money.lines.find((l) => l.key === k) || { qty: 0 }).qty;
+  assert.ok(q('bolt8') > 0 && q('grk8') > 0);
+  assert.ok(q('grip') >= 3);
+  const r2 = g('R2');
+  for (const pt of r2.posts) assert.ok(r2.zTop - pt.s / r2.slope - r2.deckThick >= 5.5 - 1e-6);
 });

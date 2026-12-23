@@ -143,7 +143,7 @@ export function landingPlan(g) {
   for (let i = 0; i < g.nJ; i++) { const y = Math.min(g.dy - 0.75, Math.max(0.75, i * g.spacing)); parts.push(`<rect x="${n(X(1.5))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.dx - 3) * sc)}" height="${n(1.5 * sc)}" class="f-joist"/>`); }
   for (const x of [0, g.dx]) parts.push(`<rect x="${n(X(x) - (x ? 1.5 : 0) * sc)}" y="${n(Y(0))}" width="${n(1.5 * sc)}" height="${n(g.dy * sc)}" class="f-rim"/>`);
   for (let k = 0; k < g.nLines; k++) {
-    const x = k * g.lineGap;
+    const x = g.lineX ? g.lineX[k] : k * g.lineGap;
     parts.push(`<rect x="${n(X(x) - 3.25 * sc)}" y="${n(Y(0) - post)}" width="${n(6.5 * sc)}" height="${n(g.dy * sc + 2 * post)}" class="f-beam"/>`);
     for (const y of [-g.post, g.dy]) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post${(g.shortPosts || []).includes(`${k}${y > 0 ? 'hi' : 'lo'}`) ? ' mid' : ''}"/>`);
     if (k === g.nLines - 1 && (g.walls || []).some((w) => w.side === '+x')) parts.push(`<rect x="${n(X(x) + 3.25 * sc + 14)}" y="${n(Y(0) - post)}" width="6" height="${n(g.dy * sc + 2 * post)}" class="f-house"/>`, tag(X(x) + 3.25 * sc + 26, Y(g.dy) - 4, 'WINDOW WALL', 'start'));
@@ -159,7 +159,7 @@ export function landingPlan(g) {
   parts.push(tag(X(g.dx) - 1.5 * sc - 6, Y(g.spacing * 2.5) + 6, 'rim joist', 'end'));
   parts.push(tag(X(0) + post / 2 + 4, Y(g.dy) + post + 18, 'post (4x4)', 'start'));
   if (g.hasBeams) parts.push(tag(X(g.dx) + 3.25 * sc + 6, Y(-g.post) + 4, 'beam (under the joists)', 'start'));
-  parts.push(dimH(X(0), X(g.dx), Y(g.dy) + post + 28, `${I(g.dx)} (joist length)`, false));
+  parts.push(dimH(X(0), X(g.dx), Y(g.dy) + post + 28, `${I(g.dx)} (box, outside of rim to outside of rim)`, false));
   parts.push(dimV(X(g.dx) + post + (g.wallPost ? 190 : 30), Y(0), Y(g.dy), `${I(g.dy)} (rim length)`, false));
   const back = (g.walls || []).some((w) => w.side === '-y');
   const sumY = back ? Y(g.dy) + post + 64 : Y(0) - post - 22;
@@ -177,7 +177,7 @@ export function landingSide(g, railH) {
   parts.push(`<rect x="${n(X(0))}" y="${n(Y(g.z))}" width="${n(g.dx * sc)}" height="${n(g.deckThick * sc)}" class="f-surfacebox"/>`);
   parts.push(`<rect x="${n(X(0))}" y="${n(Y(g.joistTop))}" width="${n(g.dx * sc)}" height="${n(g.J * sc)}" class="f-joistside"/>`);
   for (let k = 0; k < g.nLines; k++) {
-    const x = k * g.lineGap;
+    const x = g.lineX ? g.lineX[k] : k * g.lineGap;
     if (g.hasBeams) parts.push(`<rect x="${n(X(x) - 3.25 * sc)}" y="${n(Y(g.beamTop))}" width="${n(6.5 * sc)}" height="${n(g.J * sc)}" class="f-beam"/>`);
     parts.push(`<rect x="${n(X(x) - 1.75 * sc)}" y="${n(Y(g.fullPost))}" width="${n(3.5 * sc)}" height="${n(g.fullPost * sc)}" class="f-postside"/>`);
   }

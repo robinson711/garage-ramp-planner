@@ -187,11 +187,11 @@ function landingSolids(g, x0 = 0, y0 = 0, color = null, withBlocks = true) {
     s.push(box(x0 + 1.5, x0 + g.dx - 1.5, y0 + yc - 0.75, y0 + yc + 0.75, jb, jt, C('joist'), i === g.nJ - 1 ? 'joistNear' : 'joist'));
   }
   for (let k = 0; k < g.nLines; k++) {
-    const x = x0 + k * g.lineGap;
+    const x = x0 + (g.lineX ? g.lineX[k] : k * g.lineGap);
     const short = (e) => (g.shortPosts || []).includes(`${k}${e}`);
     for (const [ya, yb, e] of [[y0 - g.post, y0, 'lo'], [y0 + g.dy, y0 + g.dy + g.post, 'hi']]) s.push(box(x - half, x + half, ya, yb, 0, short(e) ? g.joistTop : g.fullPost, C('post'), short(e) ? 'postShort' : e === 'hi' ? 'postNear' : 'post'));
     if (g.hasBeams) for (const [xa, xb] of [[x - half - 1.5, x - half], [x + half, x + half + 1.5]]) s.push(box(xa, xb, y0 - g.post, y0 + g.dy + g.post, g.beamTop - g.J, g.beamTop, C('beam'), xa > x ? 'beamNear' : 'beam'));
-    if ((g.midAll || (k > 0 && k < g.nLines - 1)) && g.middlePosts) s.push(box(x - half, x + half, y0 + g.dy / 2 - half, y0 + g.dy / 2 + half, 0, g.beamTop - g.J, C('post'), 'post'));
+    if ((g.midAll || (k > 0 && k < g.nLines - 1)) && g.middlePosts) s.push(box(x - half, x + half, y0 + g.dy / 2 - half, y0 + g.dy / 2 + half, 0, g.beamTop, C('post'), 'post'));
     // Blocking between the outer joist and the next one, at each post.
     if (withBlocks) for (const yb of [[1.5, 1.5 + 9.125], [g.dy - 1.5 - 9.125, g.dy - 1.5]]) {
       if (short(yb[0] > 2 ? 'hi' : 'lo')) continue;
@@ -236,7 +236,7 @@ export function landingIso(g, railH) {
   ];
   const notes = [
     ...(g.wallPost ? [`The ${g.shortPosts.length === 1 ? 'short post' : `${g.shortPosts.length} short posts`} against the wall (${g.id}-PW, ${fmtFtIn(g.joistTop)} long) only hold up the beam: the handrail on that side screws to the wall.`] : []),
-    ...(g.middlePosts ? [`The short post${g.middlePosts > 1 ? 's' : ''} under the middle of ${g.midAll ? 'each beam' : 'each inside beam'} (${g.id}-PM, ${fmtFtIn(g.beamBottom)} long) ${g.middlePosts > 1 ? 'keep' : 'keeps'} the beam span short.`] : []),
+    ...(g.middlePosts ? [`The short post${g.middlePosts > 1 ? 's' : ''} under the middle of ${g.midAll ? 'each beam' : 'each inside beam'} (${g.id}-PM, ${fmtFtIn(g.beamTop)} long, standing between the two beam plies) ${g.middlePosts > 1 ? 'keep' : 'keeps'} the beam span short.`] : []),
   ];
   return `<figure class="isofig">${svg}<figcaption>A 3D view of the ${esc(g.label.toLowerCase())} frame, before the deck boards go on. The handrail posts are drawn full height because they carry the handrail later.${notes.length ? ' ' + esc(notes.join(' ')) : ''}</figcaption>${keyTable(key)}</figure>`;
 }

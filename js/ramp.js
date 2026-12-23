@@ -19,6 +19,9 @@ export function slopeText(n) { return `1:${n} (${(100 / n).toFixed(1)}%)`; }
  * the ramp, align says which end of the landing side the lane hugs ('a' = low coordinate end, 'b' = high end).
  * Between legs a built turn landing is added. The last leg ends on the floor with a 60 in bottom landing.
  */
+/** Gap left between the ramp and the back wall when it is built 'flush', so bolt heads and an uneven wall fit. */
+export const FLUSH_GAP = 0.5;
+
 export function buildLayout(v, spec) {
   const K = rampConstants(v);
   const door = houseDoor(v);
@@ -30,7 +33,7 @@ export function buildLayout(v, spec) {
   const topDepthX = K.landDeck + K.post; // from wall out to outer face of posts (no posts on the wall side)
   const ty = spec.topY ?? Math.max(0, door.y0 - K.post - K.railProj);
   // flushBack: the landing runs back to the back wall (same car-side edge), and the runs after it slide back to the wall.
-  const top = { kind: 'landing', id: 'L0', label: 'Top landing', r: spec.flushBack ? rect(door.x, 0, topDepthX, ty + K.landOuter) : rect(door.x, ty, topDepthX, K.landOuter), z: v.rise, wallSide: '-x' };
+  const top = { kind: 'landing', id: 'L0', label: 'Top landing', r: spec.flushBack ? rect(door.x, FLUSH_GAP, topDepthX, ty + K.landOuter - FLUSH_GAP) : rect(door.x, ty, topDepthX, K.landOuter), z: v.rise, wallSide: '-x' };
   segs.push(top);
   let cur = top;
   let z = v.rise;
@@ -48,7 +51,9 @@ export function buildLayout(v, spec) {
       rr = dx > 0 ? rect(b.x1, y0, leg.run, W) : rect(b.x0 - leg.run, y0, leg.run, W);
     } else {
       const x0 = leg.align === 'b' ? b.x1 - W : b.x0;
-      rr = dy > 0 ? rect(x0, b.y1, W, leg.run) : rect(x0, b.y0 - leg.run, W, leg.run);
+      // Leaving a landing through a side with posts: the run's joists hang on the landing's outer joist, inside the post strip.
+      const pIn = cur.kind === 'landing' ? K.post : 0;
+      rr = dy > 0 ? rect(x0, b.y1 - pIn, W, leg.run) : rect(x0, b.y0 + pIn - leg.run, W, leg.run);
     }
     const drop = leg.run / slope;
     const run = { kind: 'run', id: 'R' + (i + 1), label: `Ramp run ${i + 1}`, r: rr, dir: leg.dir, run: leg.run, zTop: z, zBot: Math.max(0, z - drop) };
@@ -65,7 +70,7 @@ export function buildLayout(v, spec) {
         lr = dx > 0 ? rect(rb.x1, y0, S, S) : rect(rb.x0 - S, y0, S, S);
       } else {
         const x0 = la === 'b' ? rb.x1 - S : rb.x0;
-        lr = dy > 0 ? rect(x0, rb.y1, S, S) : rect(x0, rb.y0 - S, S, S);
+        lr = dy > 0 ? rect(x0, rb.y1 - K.post, S, S) : rect(x0, rb.y0 - S + K.post, S, S);
       }
       const land = { kind: 'landing', id: 'L' + (i + 1), label: `Turn landing ${i + 1}`, r: lr, z };
       segs.push(land);

@@ -427,6 +427,37 @@
       "date": "2026-11-27",
       "warn": "Lowe's does not show this price online without picking a store (checked 2026-11-27). Type the Murfreesboro store price on the Shop screen. The page does not say if it is sold one at a time or in a pack: check at the store.",
       "source": "Product page read 2026-11-27: item number shown, price not shown online."
+    },
+    "bolt8": {
+      "name": "1/2 x 8 in hot-dip galvanized carriage bolt",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=1%2F2+x+8+galvanized+carriage+bolt",
+      "date": "2026-12-23",
+      "source": "Price not read. The 6 in bolt is too short for a beam joint (6-1/2 in of wood).",
+      "warn": "Confirm HOT-DIP galvanized (ASTM A153) or stainless on the package."
+    },
+    "grk8": {
+      "name": "GRK RSS 5/16 x 8 in structural screws",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=GRK+RSS+5%2F16+x+8",
+      "date": "2026-12-23",
+      "source": "Price not read. Sold in boxes; type the price per screw, or per box divided by the count."
+    },
+    "railElbow": {
+      "name": "Adjustable elbow fitting for 1-3/8 in round rail (bends and slope changes)",
+      "item": null,
+      "price": 0,
+      "unit": "each",
+      "unknown": true,
+      "url": "https://www.lowes.com/search?searchTerm=1-3%2F8+rail+adjustable+elbow",
+      "date": "2026-12-23",
+      "source": "Price not read. Match the rail's outside size; any brand that fits 1-3/8 in rail."
     }
   }
 }
