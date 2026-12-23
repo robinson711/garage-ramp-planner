@@ -49,7 +49,21 @@ export function runPlan(g) {
     else if (ln.type === 'sleeper') parts.push(`<rect x="${n(X(ln.s) - 3.6 * sc)}" y="${n(Y(0))}" width="${n(7.25 * sc)}" height="${n(wd)}" class="f-block"/>`);
   }
   // Posts both sides.
-  for (const p of g.posts) for (const y of [-g.post, g.wd]) parts.push(`<rect x="${n(X(p.s) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post"/>`);
+  for (const p of g.posts) for (const y of [-g.post, g.wd]) {
+    const onWall = g.wallLocal && ((g.wallLocal === 'low') === (y < 0));
+    if (onWall && !p.wallH) continue;
+    parts.push(`<rect x="${n(X(p.s) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post${onWall ? ' mid' : ''}"/>`);
+  }
+  for (const r of g.returns || []) {
+    const xs = r.end === 'top' ? X(0) : X(g.joistEnd) - post;
+    parts.push(`<rect x="${n(xs)}" y="${n(Y(r.local === 'low' ? -g.post : g.wd))}" width="${n(post)}" height="${n(post)}" class="f-post"/>`);
+    parts.push(tag(xs + post / 2, r.local === 'low' ? Y(-g.post) - 10 : Y(g.wd + g.post) + 22, `return post ${r.label}`, r.end === 'top' ? 'start' : 'end'));
+  }
+  if (g.wallLocal) {
+    const wy = g.wallLocal === 'low' ? Y(-g.post) - 8 : Y(g.wd + g.post) + 8;
+    parts.push(`<rect x="${n(X(0) - 10)}" y="${n(wy - 3)}" width="${n(g.runLen * sc + 20)}" height="6" class="f-house"/>`);
+    parts.push(tag(X(g.runLen * 0.55), g.wallLocal === 'low' ? wy - 8 : wy + 22, `${(g.wallName || 'window wall').toUpperCase()}: grab rail on the wall; pale posts are cut short`, 'middle'));
+  }
   const kindName = { beam: 'beam', block: 'blocks', sleeper: 'sleeper', none: '' };
   g.posts.forEach((p, i) => {
     const ln = g.lines.find((l) => Math.abs(l.s - p.s) < 0.01);
@@ -131,9 +145,13 @@ export function landingPlan(g) {
   for (let k = 0; k < g.nLines; k++) {
     const x = k * g.lineGap;
     parts.push(`<rect x="${n(X(x) - 3.25 * sc)}" y="${n(Y(0) - post)}" width="${n(6.5 * sc)}" height="${n(g.dy * sc + 2 * post)}" class="f-beam"/>`);
-    for (const y of [-g.post, g.dy]) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post"/>`);
-    if (k > 0 && k < g.nLines - 1 && g.middlePosts) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(g.dy / 2) - post / 2)}" width="${n(post)}" height="${n(post)}" class="f-post mid"/>`);
+    for (const y of [-g.post, g.dy]) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post${(g.shortPosts || []).includes(`${k}${y > 0 ? 'hi' : 'lo'}`) ? ' mid' : ''}"/>`);
+    if (k === g.nLines - 1 && (g.walls || []).some((w) => w.side === '+x')) parts.push(`<rect x="${n(X(x) + 3.25 * sc + 14)}" y="${n(Y(0) - post)}" width="6" height="${n(g.dy * sc + 2 * post)}" class="f-house"/>`, tag(X(x) + 3.25 * sc + 26, Y(g.dy) - 4, 'WINDOW WALL', 'start'));
+    if ((g.midAll || (k > 0 && k < g.nLines - 1)) && g.middlePosts) parts.push(`<rect x="${n(X(x) - post / 2)}" y="${n(Y(g.dy / 2) - post / 2)}" width="${n(post)}" height="${n(post)}" class="f-post mid"/>`);
   }
+  if ((g.walls || []).some((w) => w.side === '-y')) parts.push(`<rect x="${n(X(0) - post)}" y="${n(Y(-g.post) - 12)}" width="${n(g.dx * sc + 2 * post)}" height="6" class="f-house"/>`, tag(X(g.dx / 2), Y(-g.post) - 18, 'BACK WALL: grab rail on the wall', 'middle'));
+  const paleHere = (g.shortPosts || []).includes(`${g.nLines - 1}hi`);
+  if (paleHere) parts.push(tag(X(g.dx) + post / 2 + 8, Y(g.dy) + post + 14, 'pale post: cut short', 'start'));
   if (g.isTop) parts.push(`<rect x="${n(X(0) - post / 2 - 14)}" y="${n(Y(0) - post - 6)}" width="8" height="${n(g.dy * sc + 2 * post + 12)}" class="f-house"/><text x="${n(X(0) - post / 2 - 22)}" y="${n(Y(g.dy / 2))}" text-anchor="end" class="f-lbl">HOUSE</text><text x="${n(X(0) - post / 2 - 22)}" y="${n(Y(g.dy / 2) + 22)}" text-anchor="end" class="f-lbl">WALL</text>`);
   // Name the parts right on the drawing.
   const j2 = Math.min(g.dy - 0.75, Math.max(0.75, 1 * g.spacing));
@@ -142,10 +160,12 @@ export function landingPlan(g) {
   parts.push(tag(X(0) + post / 2 + 4, Y(g.dy) + post + 18, 'post (4x4)', 'start'));
   if (g.hasBeams) parts.push(tag(X(g.dx) + 3.25 * sc + 6, Y(-g.post) + 4, 'beam (under the joists)', 'start'));
   parts.push(dimH(X(0), X(g.dx), Y(g.dy) + post + 28, `${I(g.dx)} (joist length)`, false));
-  parts.push(dimV(X(g.dx) + post + 30, Y(0), Y(g.dy), `${I(g.dy)} (rim length)`, false));
-  if (g.nLines > 2) parts.push(`<text x="${n(X(g.dx / 2))}" y="${n(Y(0) - post - 22)}" text-anchor="middle" class="f-small">${g.nLines} beam lines, ${esc(I(g.lineGap))} apart · ${g.nJ} joists about ${esc(I(g.spacing))} apart</text>`);
-  else parts.push(`<text x="${n(X(g.dx / 2))}" y="${n(Y(0) - post - 22)}" text-anchor="middle" class="f-small">Beams under both rims · ${g.nJ} joists about ${esc(I(g.spacing))} apart</text>`);
-  return svg(W, Y(g.dy) + post + 70, parts.join(''), `${g.label} from above`);
+  parts.push(dimV(X(g.dx) + post + (g.wallPost ? 190 : 30), Y(0), Y(g.dy), `${I(g.dy)} (rim length)`, false));
+  const back = (g.walls || []).some((w) => w.side === '-y');
+  const sumY = back ? Y(g.dy) + post + 64 : Y(0) - post - 22;
+  if (g.nLines > 2) parts.push(`<text x="${n(X(g.dx / 2))}" y="${n(sumY)}" text-anchor="middle" class="f-small">${g.nLines} beam lines, ${esc(I(g.lineGap))} apart · ${g.nJ} joists about ${esc(I(g.spacing))} apart</text>`);
+  else parts.push(`<text x="${n(X(g.dx / 2))}" y="${n(sumY)}" text-anchor="middle" class="f-small">Beams under both rims · ${g.nJ} joists about ${esc(I(g.spacing))} apart${g.wallPost && !paleHere ? ' · pale posts are cut short' : ''}</text>`);
+  return svg(W, Y(g.dy) + post + (back ? 84 : 70), parts.join(''), `${g.label} from above`);
 }
 
 /** Side view of a landing, true scale. */

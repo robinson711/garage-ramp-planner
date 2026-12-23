@@ -99,6 +99,9 @@ function lockInfo() {
   return { locked: list.length > 0, list };
 }
 
+/** Set to a date while a review's framing fixes are still open; '' once they are all in. */
+const REVIEW_OPEN = 'December 23, 2026';
+
 function lockBanner(what) {
   const { list } = lockInfo();
   return `<div class="banner lock" role="status"><h2>🔒 ${esc(what)} is locked</h2>
@@ -108,8 +111,9 @@ function lockBanner(what) {
 }
 
 function fitBanner(p) {
-  if (!p.problems.length) return '';
-  return `<div class="banner bad" role="alert"><h2>✗ This choice does not fit right now</h2>
+  const rv = REVIEW_OPEN && state.option === 'ramp' ? `<div class="banner bad" role="status"><h2>Not ready to buy or cut from yet</h2><p>A review on ${esc(REVIEW_OPEN)} found framing details to fix (part sizes, bolt and screw lengths, some post spots). They are being fixed now. The layout and the savings are shown so you can see them.</p></div>` : '';
+  if (!p.problems.length) return rv;
+  return rv + `<div class="banner bad" role="alert"><h2>✗ This choice does not fit right now</h2>
     <p>${esc(OPTION_NAMES[optionKey()] || '')}: ${p.problems.length} problem${p.problems.length > 1 ? 's' : ''}. See the Garage screen. Do not build it like this.</p></div>`;
 }
 
@@ -240,7 +244,9 @@ function screenGarage() {
       <label>Shape <select data-set="rampShape">${Object.entries(RAMP_SHAPES).map(([k, s]) => `<option value="${k}" ${state.rampShape === k ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label>Slope <select data-set="slope">${SLOPES.map((n) => `<option value="${n}" ${state.slope === n ? 'selected' : ''}>${esc(slopeLabel(n, valuesFor(project, state)))}</option>`).join('')}</select></label>
       ${state.option === 'ramp' ? `<label>Framing lumber <select data-set="framing"><option value="treated" ${(state.framing || 'treated') === 'treated' ? 'selected' : ''}>Pressure-treated</option><option value="untreated" ${state.framing === 'untreated' ? 'selected' : ''}>Untreated (protected indoor area)</option></select></label>
-      <label>Railing <select data-set="railing"><option value="round" ${(state.railing || 'round') === 'round' ? 'selected' : ''}>Round metal handrail only</option><option value="spindle" ${state.railing === 'spindle' ? 'selected' : ''}>Wood spindles plus the round handrail</option></select></label>` : ''}
+      <label>Railing <select data-set="railing"><option value="round" ${(state.railing || 'round') === 'round' ? 'selected' : ''}>Round metal handrail only</option><option value="spindle" ${state.railing === 'spindle' ? 'selected' : ''}>Wood spindles plus the round handrail</option></select></label>
+      ${state.rampShape === 'l' || !state.rampShape ? `<label>Window-wall side <select data-set="windowRail"><option value="wall" ${(state.windowRail || 'wall') === 'wall' ? 'selected' : ''}>Grab rail screwed to the wall (saves posts)</option><option value="posts" ${state.windowRail === 'posts' ? 'selected' : ''}>Handrail on posts, like the car side</option></select></label>
+      <label>Back wall <select data-set="backWall"><option value="flush" ${(state.backWall || 'flush') === 'flush' ? 'selected' : ''}>Ramp flush with the back wall, grab rail on the wall</option><option value="gap" ${state.backWall === 'gap' ? 'selected' : ''}>Ramp 7 in off the wall, handrail on posts</option></select></label>` : ''}` : ''}
       ${state.option === 'ramp' ? `<label>Deck boards <select data-set="deck"><option value="wood" ${state.deck === 'wood' ? 'selected' : ''}>Treated wood</option><option value="trex" ${state.deck === 'trex' ? 'selected' : ''}>Trex composite</option><option value="untreated" ${state.deck === 'untreated' ? 'selected' : ''}>Untreated 2x6, laid flat (indoor)</option></select></label>` : ''}
     </fieldset>` : ''}
     <div class="garage">
@@ -483,9 +489,11 @@ function screenPrint(sub) {
   const { locked } = lockInfo();
   const hasCuts = state.option === 'ramp';
   const name = OPTION_NAMES[optionKey()];
-  const detail = state.option === 'lift' ? '' : ` · slope 1:${state.slope} · ${RAMP_SHAPES[state.rampShape] ? RAMP_SHAPES[state.rampShape].name : ''}${state.option === 'ramp' ? ` · ${DECKING[state.deck].label} · ${(state.framing || 'treated') === 'untreated' ? 'untreated framing (near-floor parts treated)' : 'pressure-treated framing'}${state.railing === 'spindle' ? ' · wood spindle railing' : ''}` : ''}`;
+  const detail = state.option === 'lift' ? '' : ` · slope 1:${state.slope} · ${RAMP_SHAPES[state.rampShape] ? RAMP_SHAPES[state.rampShape].name : ''}${state.option === 'ramp' ? ` · ${DECKING[state.deck].label} · ${(state.framing || 'treated') === 'untreated' ? 'untreated framing (near-floor parts treated)' : 'pressure-treated framing'}${state.railing === 'spindle' ? ' · wood spindle railing' : ''}${state.rampShape === 'l' ? `${(state.windowRail || 'wall') === 'wall' ? ' · grab rail on the window wall' : ''}${(state.backWall || 'flush') === 'flush' ? ' · flush with the back wall, grab rail on it' : ''}` : ''}` : ''}`;
   const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   const stamp = locked ? '<p class="watermark">PREVIEW — MEASUREMENTS NOT CONFIRMED — DO NOT BUY OR CUT FROM THIS</p>' : '';
+  // While framing fixes from the December 2026 review are being made, every printed page says so.
+  const review = REVIEW_OPEN ? `<p class="watermark">NOT READY: framing fixes from the ${esc(REVIEW_OPEN)} review are still being made. DO NOT BUY OR CUT FROM THIS.</p>` : '';
   const controls = `<div class="noprint printbar">
     <p><a href="#${part === 'materials' ? 'shop' : part === 'cuts' ? 'cut' : 'build'}">← Back</a></p>
     <p>Choose what to print, then press Print. Use letter paper, portrait. To get page numbers, turn on "Headers and footers" in the print box.</p>
@@ -508,7 +516,7 @@ function screenPrint(sub) {
     { id: 'pro', title: 'Have a pro check it' },
   ].filter(Boolean);
   const secNo = (id) => SECS.findIndex((s) => s.id === id) + 1;
-  const head = (id, title) => `<header class="phead"><p class="pname">Garage Ramp Planner · ${esc(name)}${esc(detail)}</p>${id ? `<p class="secno">Section ${secNo(id)}</p>` : ''}<h1>${esc(title || SECS.find((s) => s.id === id).title)}</h1><p class="pdate">Printed ${esc(today)}</p>${stamp}</header>`;
+  const head = (id, title) => `<header class="phead"><p class="pname">Garage Ramp Planner · ${esc(name)}${esc(detail)}</p>${id ? `<p class="secno">Section ${secNo(id)}</p>` : ''}<h1>${esc(title || SECS.find((s) => s.id === id).title)}</h1><p class="pdate">Printed ${esc(today)}</p>${stamp}${review}</header>`;
   const hwName = (k) => (prices.items[k] ? prices.items[k].name : k);
   const t = p.money;
 
@@ -542,8 +550,8 @@ function screenPrint(sub) {
     ${warnings}</section>` : '';
 
   const firstLanding = (p.geom || []).find((g) => g.kind === 'landing');
-  const CODES = [['J', 'Joist'], ['R', 'Rim joist'], ['B', 'Beam board (two make one beam)'], ['P', 'Post (P1, P2 … when each pair is a different length)'], ['PM', 'Middle post under a beam'], ['BK', 'Blocking at a post'], ['K', 'Support block under a joist'], ['S', 'Sleeper (flat on the floor)'], ['T', 'Tapered toe piece'], ['SP', 'Splice block'], ['D', 'Deck board'], ['C', 'Curb'], ['TR', 'Top rail of the spindle railing'], ['BR', 'Bottom rail of the spindle railing'], ['SB', 'Spindle (baluster)']];
-  const usedCodes = CODES.filter(([c]) => p.parts.some((x) => new RegExp(`-${c}\\d*$`).test(x.label)));
+  const CODES = [['J', 'Joist'], ['R', 'Rim joist'], ['B', 'Beam board (two make one beam)'], ['P', 'Post (P1, P2 … when each pair is a different length)'], ['PM', 'Middle post under a beam'], ['PW', 'Post on a wall side: holds up the frame only, cut flush with the joist tops (P1W, P2W … on a run)', /-P\d*W$/], ['PR', 'Return post, where a landing is wider than the run next to it', /-PR\d+$/], ['CR', 'Short curb beside a return post', /-CR\d+$/], ['BK', 'Blocking at a post'], ['K', 'Support block under a joist'], ['S', 'Sleeper (flat on the floor)'], ['T', 'Tapered toe piece'], ['SP', 'Splice block'], ['D', 'Deck board'], ['C', 'Curb'], ['TR', 'Top rail of the spindle railing'], ['BR', 'Bottom rail of the spindle railing'], ['SB', 'Spindle (baluster)'], ['TRR, BRR, SBR', 'Spindle railing parts for a short return', /-(TR|BR|SB)R\d+$/]];
+  const usedCodes = CODES.filter(([c, , re]) => p.parts.some((x) => (re || new RegExp(`-${c}\\d*$`)).test(x.label)));
   const partsSec = isRamp && hasCuts ? `<section class="psheet">${head('parts')}
     <p>Every landing and ramp run is built the same basic way: <strong>posts</strong> stand on the floor, <strong>beams</strong> are bolted to the posts, <strong>joists</strong> sit on the beams, and the <strong>deck boards</strong> are screwed across the joists. Here is a landing frame with each part named.</p>
     ${firstLanding ? landingIso(firstLanding, p.v.handrailHeight) : ''}
@@ -746,7 +754,7 @@ function onChange(e) {
   }
   if (d.set) {
     const val = d.set === 'slope' ? Number(t.value) : t.value;
-    set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' || d.set === 'framing' || d.set === 'railing' ? {} : { car: null }) }); return;
+    set({ [d.set]: val, rampSpec: null, ...(d.set === 'deck' || d.set === 'framing' || d.set === 'railing' || d.set === 'windowRail' || d.set === 'backWall' ? {} : { car: null }) }); return;
   }
   if (d.doorUsed) { const doors = { ...state.doors, [d.doorUsed]: { ...state.doors[d.doorUsed], used: t.checked } }; set({ doors }); return; }
   if (d.confirm) { set({ confirmed: { ...(state.confirmed || {}), [d.confirm]: t.checked } }); return; }

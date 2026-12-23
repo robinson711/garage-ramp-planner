@@ -16,6 +16,7 @@ export const TOOLS = {
   clamps: { name: 'Two bar clamps (24 in or longer)', why: 'Holding parts while you drill and screw.', sub: 'A second person.', get: 'Borrow or buy (~$20 each).' },
   chalk:  { name: 'Chalk line and a pencil', why: 'Marking the ramp outline on the floor.', sub: 'Painter\'s tape.', get: 'Buy (~$10).' },
   pry:    { name: 'Pry bar', why: 'Taking apart the old steps.', sub: 'Claw hammer.', get: 'Borrow.' },
+  studfinder: { name: 'Stud finder', why: 'Finding the wall studs for the wall grab rail brackets.', sub: 'A small finish nail tapped in where the bracket will cover the hole.', get: 'Borrow or buy.' },
   hacksaw: { name: 'Hacksaw or metal-cutting blade, and a file', why: 'Cutting the steel handrail to length; smoothing ends.', sub: 'Pipe cutter.', get: 'Buy (~$15).' },
   brush:  { name: 'Cheap paint brush', why: 'Wood preservative on every cut end.', sub: 'Rag.', get: 'Buy.' },
   sawhorses: { name: 'Two sawhorses', why: 'Safe cutting height.', sub: 'Two buckets and a sheet of plywood.', get: 'Borrow.' },
@@ -102,7 +103,7 @@ export function rampSteps(plan, deckLabel) {
 
   for (const s of segs) {
     const g = G(s.id);
-    const parts = [...byLabel(s.id)].filter((p) => !p.label.endsWith('-D') && !p.label.endsWith('-C'));
+    const parts = [...byLabel(s.id)].filter((p) => !p.label.endsWith('-D') && !/-C(R\d+)?$/.test(p.label));
     if (s.kind === 'landing' && g) {
       const linePos = Array.from({ length: g.nLines }, (_, k) => L(k * g.lineGap));
       const joistPos = Array.from({ length: g.nJ }, (_, k) => L((k * (g.dy - 1.5)) / (g.nJ - 1)));
@@ -111,14 +112,14 @@ export function rampSteps(plan, deckLabel) {
           `Build the joist box on the floor first. Stand the two rim joists (${s.id}-R, ${L(g.dy)} long) on edge, ${L(g.dx)} apart outside to outside.`,
           `Put the ${g.nJ} joists (${s.id}-J, ${L(g.dx - 3)} long) between the rims, so the box measures ${L(g.dx)} outside to outside. Measured from one end of the rim, the near edge of each joist sits at ${joistPos.join(', ')} (the first and last joists are flush with the rim ends). Mark these on both rims first.`,
           'Drive 2 structural screws through the rim into the end of every joist. Measure both diagonals of the box: when they match, the box is square.',
-          `Mark each post ${L(g.beamTop)} up from its bottom end. That mark is the TOP of the beam. Every post is ${L(g.fullPost)} long.`,
+          `Mark each post ${L(g.beamTop)} up from its bottom end. That mark is the TOP of the beam. Every post is ${L(g.fullPost)} long${g.wallPost ? `, except ${g.shortPosts.length === 1 ? 'the one' : `the ${g.shortPosts.length}`} against the ${[...(g.isTop ? ['house wall'] : []), ...(g.walls || []).map((w) => w.name)].join(' and ')} (${s.id}-PW, pale in Picture 2). The handrail on ${g.walls && g.walls.length ? 'the wall side screws to the wall' : 'that side is not needed'}, so ${g.shortPosts.length === 1 ? 'that post only holds' : 'those posts only hold'} up the beam: ${L(g.joistTop)} long, flush with the joist tops, with no hold-down or blocking` : ''}.`,
           `There ${g.nLines === 1 ? 'is 1 beam line' : `are ${g.nLines} beam lines`}, at ${linePos.join(', ')} from the ${g.isTop ? 'house wall' : 'end of the joists'}. Each line has one post at each side of the box, just outside the outer joists.`,
           `For each beam line: stand its two posts on their floor marks, clamp one beam ply (${s.id}-B) to each face of the two posts with its top on the marks, check it is level, then drill two 1/2 in holes through ply, post and ply at each post and bolt them (washer under each nut).`,
-          ...(g.middlePosts ? [`Stand a middle post (${s.id}-PM) under the middle of each inside beam, tight under it, and screw it to the beam plies with structural screws.`] : []),
+          ...(g.middlePosts ? [`Stand a middle post (${s.id}-PM) under the middle of each ${g.midAll ? '' : 'inside '}beam, tight under it, and screw it to the beam plies with structural screws.`] : []),
           `With your helper, lift the joist box onto the beams so the outer joists sit tight against the posts. The top of the joists must be ${fmtIn(g.joistTop)} above the floor${g.isTop ? `, so the finished deck is ${fmtIn(g.z)}: level with the threshold` : ''}.`,
           'Check level in both directions. Shim nothing: if it is not level, loosen the beam bolts, move the plies and re-tighten.',
           'Bolt every post to the outer joist next to it with 2 bolts. Then drive 2 structural screws down through each joist into each beam it crosses.',
-          `At every post, fit a blocking piece (${s.id}-BK) between the outer joist and the next joist. The hold-down (Simpson DTT2Z) ties the post to that blocking. STOP before installing it: its exact position is not settled for this ramp (see the pro check list). Have the building official or an engineer tell you where it goes, and follow the instructions printed in its package.`,
+          `At every ${g.wallPost ? 'full-height (handrail) ' : ''}post, fit a blocking piece (${s.id}-BK) between the outer joist and the next joist. The hold-down (Simpson DTT2Z) ties the post to that blocking. STOP before installing it: its exact position is not settled for this ramp (see the pro check list). Have the building official or an engineer tell you where it goes, and follow the instructions printed in its package.`,
         ],
         table: { head: ['What', 'Size or height'], rows: [
           ['Deck top (finished)', fmtIn(g.z)], ['Joist top', fmtIn(g.joistTop)], ['Beam top', fmtIn(g.beamTop)], ['Post length (floor to rail top)', L(g.fullPost)],
@@ -130,8 +131,9 @@ export function rampSteps(plan, deckLabel) {
       const postRows = g.posts.map((p) => {
         const ln = g.lines.find((l) => Math.abs(l.s - p.s) < 0.01);
         const under = !ln ? 'handrail post only' : ln.type === 'beam' ? `beam, top at ${fmtIn(ln.beamTop)}` : ln.type === 'block' ? `block under each joist, ${fmtIn(ln.joistBottom)} tall` : ln.type === 'sleeper' ? 'joists rest on the floor sleeper' : 'none';
-        return [p.label, L(p.s), L(p.h), fmtIn(g.zTop - p.s / slope), under];
+        return [p.label, L(p.s), g.wallLocal ? `car side ${L(p.h)}; ${g.wallName} side ${p.wallH ? `${L(p.wallH)} (${p.label}W, flush with the joist tops)` : 'none'}` : L(p.h), fmtIn(g.zTop - p.s / slope), under];
       });
+      for (const r of g.returns || []) postRows.push([r.label, r.end === 'top' ? '0 (top corner)' : `${L(g.joistEnd)} (bottom corner)`, `car side only ${L(r.h)}`, fmtIn(r.end === 'top' ? g.zTop : g.zBot), 'return post: closes the landing edge beside the run']);
       const check24 = (24 / slope);
       S.push(step({ id: 'frame-' + s.id, title: `Build ${s.label.toLowerCase()} (${s.id})`, picture: { kind: 'runFrame', seg: s.id },
         words: [
@@ -144,10 +146,11 @@ export function rampSteps(plan, deckLabel) {
           ...(g.lines.some((l) => l.type === 'block') ? [`Where the table says "block", stand a ground-contact block under every joist and toe-screw it to the joist.`] : []),
           ...(g.sFlat != null ? [`Near the bottom, the joists get too low for 2x6. Lay the flat sleeper (${s.id}-S) on the floor ${L(g.sFlat)} from the top end, set the tapered toe pieces (${s.id}-T) on it, and join each toe to its joist with a splice block (${s.id}-SP) and structural screws.`] : []),
           'Bolt each post to the outer joist beside it with 2 bolts. Drive 2 structural screws down through each joist into each beam.',
+          ...((g.returns || []).length ? [`Return post${g.returns.length > 1 ? 's' : ''} (${g.returns.map((r) => r.label).join(', ')}): the landing at the ${[...new Set(g.returns.map((r) => r.end))].join(' and ')} end is wider than this run, so its edge beside the run would be open. Stand a full-height post tight against the end of this run's car-side outer joist, right beside the landing rim, and bolt it to that joist with 2 bolts. A short curb and a short piece of handrail later close the gap to the landing's corner post.`] : []),
           `Fit blocking (${s.id}-BK) at every post, like the landing. Hold the hold-downs until their position is settled (see the landing step).`,
           `Check the slope: set a 2 ft level on the joists with one end on a ${fmtIn(check24)} block. The bubble should be centered. Steeper than that is not allowed.`,
         ],
-        table: { head: ['Post', 'From the top end', 'Post length', 'Deck height there', 'Under the joists'], rows: postRows },
+        table: { head: ['Post', 'From the top end', g.wallLocal ? 'Post length (each side)' : 'Post length', 'Deck height there', 'Under the joists'], rows: postRows },
         parts: parts.map(ref), hardware: [{ key: 'hanger', qty: 'one per joist end at a landing' }, { key: 'sdScrew', qty: '10 per hanger' }, { key: 'bolt', qty: 'see list' }, { key: 'nut', qty: '1 per bolt' }, { key: 'washer', qty: '1 per bolt' }, { key: 'grk', qty: '2 per joist at each beam' }, { key: 'holdDown', qty: 'one per post' }],
         tools: ['drill', 'bit12', 'socket', 'level', 'clamps', 'tape', 'square'], twoPeople: true, safety: ['eyes', 'pinch'],
         check: `A 2 ft level with a ${fmtIn(check24)} block under its low end reads level on the joists, and every joist sits fully in its hanger.` }));
@@ -177,15 +180,15 @@ export function rampSteps(plan, deckLabel) {
       'Where two curbs meet at a landing corner, butt them tight and screw them together.',
       `Curbs on a ramp run slope with the ramp. Where a run curb butts against a landing curb or a post, cut its end ${angle.toFixed(1)}° off square (the same cut as the ramp joists) so it closes tight.`,
     ],
-    parts: plan.parts.filter((p) => p.label.endsWith('-C')).map(ref), hardware: [{ key: 'grk', qty: '2 per post + 1 every 16 in' }],
+    parts: plan.parts.filter((p) => /-C(R\d+)?$/.test(p.label)).map(ref), hardware: [{ key: 'grk', qty: '2 per post + 1 every 16 in' }],
     tools: ['drill', 'clamps', 'tape'], safety: ['eyes'],
     check: 'Every open edge has a curb, and none of them moves when you kick it.' }));
 
-  const spindleParts = plan.parts.filter((p) => /-SB$/.test(p.label));
+  const spindleParts = plan.parts.filter((p) => /-SB(R\d+)?$/.test(p.label));
   if (spindleParts.length) {
     const spRows = spindleParts.map((sb) => {
-      const seg = sb.label.slice(0, -3);
-      const tr = plan.parts.find((p) => p.label === seg + '-TR');
+      const seg = sb.label.replace(/-SB(R(\d+))?$/, (m, r, k) => (r ? ` return ${k}` : ''));
+      const tr = plan.parts.find((p) => p.label === sb.label.replace('-SB', '-TR'));
       const per = Number((sb.name.match(/(\d+) per space/) || [])[1]) || 0;
       const gap = per ? (tr.len - per * SPINDLE.width) / (per + 1) : 0;
       return [seg, String(tr.qty), L(tr.len), String(per), `about ${fmtIn(Math.round(gap * 8) / 8)}`];
@@ -204,22 +207,33 @@ export function rampSteps(plan, deckLabel) {
         'Treated wood: brush preservative on every cut end before you screw it on.',
       ],
       table: { head: ['Part', 'Spaces between posts', 'Rail length (planned)', 'Spindles per space', 'Gap between spindles'], rows: spRows },
-      parts: plan.parts.filter((p) => /-(TR|BR|SB)$/.test(p.label)).map(ref),
+      parts: plan.parts.filter((p) => /-(TR|BR|SB)(R\d+)?$/.test(p.label)).map(ref),
       hardware: [{ key: 'grk', qty: '2 at each end of each rail' }, { key: 'deckScrew', qty: '2 at each end of each spindle' }],
       tools: ['circ', 'square', 'drill', 'level', 'clamps', 'tape', 'brush'], safety: ['eyes', 'ears'],
       check: 'A 4 in block will not pass through any gap: between spindles, between a spindle and a post, or under the bottom rail. Every spindle is plumb and every rail is tight.' }));
   }
 
+  const wallRail = plan.parts.some((p) => /-P\d*W$|-PW$/.test(p.label));
+  const wallNames = [...new Set(geom.flatMap((g) => [g.wallName, ...(g.walls || []).map((w) => w.name)]).filter(Boolean))];
+  const hasReturns = geom.some((g) => (g.returns || []).length);
   S.push(step({ id: 'rails', title: 'Put up the handrails', picture: { kind: 'handrail' },
     words: [
       `On every post, measure ${fmtIn(v.handrailHeight)} straight up from the deck surface right beside the post. Mark it. That mark is the TOP of the rail.`,
       'Hold a bracket so the rail will sit on the mark, and screw the bracket to the post.',
       'Lay the round rail in the brackets. Where two pieces meet, slide a splice sleeve in and push both ends together.',
       'At the bottom of each run, let the rail run 12 in past the last post, then cut it with a hacksaw. File the cut smooth and push on an end cap.',
-      'Screw each bracket strap closed around the rail. Rails go on both sides of every run and landing.',
+      wallRail ? `Screw each bracket strap closed around the rail. Rails on posts go on the car side of every run and landing${wallNames.includes('back wall') ? '' : ', and on the back-wall side of the landings and ramp run 1'}.` : 'Screw each bracket strap closed around the rail. Rails go on both sides of every run and landing.',
+      ...(hasReturns ? ['Where a landing is wider than the run next to it, the car-side rail turns the corner: run a short piece of rail from the return post to the landing corner post, with a bracket on each, so the landing edge has a rail all the way.'] : []),
+      ...(wallRail ? [
+        `WALL GRAB RAIL: along the ${wallNames.join(' and the ')} the rail screws to the wall, not to posts${wallNames.length > 1 ? '. It is one rail that turns the back corner of the garage' : ''}.`,
+        'Find every stud along that wall with a stud finder and mark each one. Confirm each with a small finish nail where the bracket will hide the hole. Every bracket screw must go into a stud.',
+        `Snap or mark the rail line on the wall ${fmtIn(v.handrailHeight)} above the deck: level beside each landing, and sloping with the ramp beside each run, 1 in for every ${slope} in. Measure up from the edge of the deck nearest the wall at both ends of each part, then join the marks.`,
+        `STOP if the line crosses ${wallNames.includes('window wall') ? 'the window or its trim, ' : ''}an outlet, switch, pipe or anything else on the wall, or if a stretch has no stud for more than 48 in. Do not hang a bracket on drywall alone. Re-measure and ask before going on.`,
+        'Put a bracket on a stud at each end and at studs in between, no more than 48 in apart, using the screws in the bracket package. Lay the rail in, run it 12 in past the bottom of the ramp, cut, file and cap it like the other side.',
+      ] : []),
     ],
-    hardware: [{ key: 'rail', qty: 'see list' }, { key: 'railSleeve', qty: 'one per joint' }, { key: 'railCap', qty: 'one per rail end' }, { key: 'bracket', qty: 'one per post' }],
-    tools: ['drill', 'hacksaw', 'level', 'tape'], twoPeople: true, safety: ['eyes', 'gloves'],
+    hardware: [{ key: 'rail', qty: 'see list' }, { key: 'railSleeve', qty: 'one per joint' }, { key: 'railCap', qty: 'one per rail end' }, { key: 'bracket', qty: wallRail ? 'one per handrail post, plus the wall brackets' : 'one per post' }],
+    tools: ['drill', 'hacksaw', 'level', 'tape', ...(wallRail ? ['studfinder'] : [])], twoPeople: true, safety: ['eyes', 'gloves'],
     check: `The rail top is ${fmtIn(v.handrailHeight)} above the deck at every post. Lean hard on it at its weakest spot: it does not move. Every end is smooth and capped.` }));
 
   S.push(step({ id: 'grip', title: 'Grip strips, bottom transition and light', picture: { kind: 'grip' },

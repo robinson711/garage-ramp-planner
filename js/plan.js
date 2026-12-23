@@ -49,6 +49,8 @@ export function defaultState() {
     deck: 'wood',            // 'wood' | 'trex'
     framing: 'treated',      // 'treated' | 'untreated' (protected indoor area)
     railing: 'round',        // 'round' | 'spindle' (wood spindles plus the round handrail)
+    windowRail: 'wall',
+    backWall: 'flush',       // 'flush' (L ramp built against the back wall, grab rail on that wall) | 'gap' (7 in off it, rail on posts)      // 'wall' (grab rail screwed to the window-wall studs) | 'posts' (rail on posts like the other side)
     rampShape: 'l',          // key of RAMP_SHAPES
     rules: 'walk-30',        // design rules version: walking users, 30 in clear (wheelchair = add a lift later)
     rampSpec: null,          // null = the chosen shape, scaled to the rise
@@ -79,7 +81,12 @@ export function rampSpecFor(v, state) {
   const legs = base.legs.map((l) => ({ ...l }));
   const others = legs.slice(0, -1).reduce((s, l) => s + l.run, 0);
   legs[legs.length - 1].run = Math.round((R - others) * 100) / 100;
-  return { ...base, slope: state.slope, legs };
+  return { ...base, slope: state.slope, legs, ...(flushBack(state) ? { flushBack: true } : {}) };
+}
+
+/** The L ramp built flush against the back wall (owner's choice, 2026-12-23). Only the L shape has this option. */
+export function flushBack(state) {
+  return state.option !== 'lift' && (state.rampShape || 'l') === 'l' && (state.backWall || 'flush') === 'flush';
 }
 
 export function accessFor(v, state) {
@@ -123,7 +130,7 @@ export function computePlan(project, prices, state) {
   const warnings = access.type === 'ramp' ? rampProblems(v, access).filter((p) => p.severity === 'warn') : [];
   let parts = [], boards = [], lines = [], hardware = [], geom = [];
   if (access.type === 'ramp' && state.option === 'ramp') {
-    const rp = rampParts(v, access, state.deck, state.framing || 'treated', state.railing || 'round');
+    const rp = rampParts(v, access, state.deck, state.framing || 'treated', state.railing || 'round', state.windowRail || 'wall', flushBack(state) ? 'wall' : 'posts');
     parts = rp.parts; hardware = rp.hardware;
     boards = packCuts(parts, 0.125);
     lines = shoppingLines(boards, hardware, prices);

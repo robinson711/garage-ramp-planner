@@ -164,6 +164,16 @@ function keyTable(items) {
   return `<table class="isokey"><tbody>${items.map((k) => `<tr><td class="kl"><span class="kletter">${esc(k.letter)}</span></td><td class="ks"><span class="swatch" style="background:${k.color.b}"></span></td><td><strong>${esc(k.name)}</strong>${k.labels ? ` <span class="klabels">${esc(k.labels)}</span>` : ''}<br>${esc(k.what)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+
+/** A pale wall standing along one side of a part, for the window-wall grab rail. */
+function wallPlane(x0, x1, y, h, label) {
+  return { under: true, pts: [[x0, y, 0], [x1, y, h]], draw: (S) => {
+    const q = [[x0, y, 0], [x1, y, 0], [x1, y, h], [x0, y, h]].map(S);
+    const t = S([(x0 + x1) / 2, y, h - 6]);
+    return `<polygon points="${q.map((p) => p.map(n).join(',')).join(' ')}" fill="#ece6da" stroke="#9b958a"/><text x="${n(t[0])}" y="${n(t[1])}" text-anchor="middle" class="i-note">${label}</text>`;
+  } };
+}
+
 /* ---------- one landing ---------- */
 
 function landingSolids(g, x0 = 0, y0 = 0, color = null, withBlocks = true) {
@@ -178,11 +188,13 @@ function landingSolids(g, x0 = 0, y0 = 0, color = null, withBlocks = true) {
   }
   for (let k = 0; k < g.nLines; k++) {
     const x = x0 + k * g.lineGap;
-    for (const [ya, yb] of [[y0 - g.post, y0], [y0 + g.dy, y0 + g.dy + g.post]]) s.push(box(x - half, x + half, ya, yb, 0, g.fullPost, C('post'), yb > y0 + 1 ? 'postNear' : 'post'));
+    const short = (e) => (g.shortPosts || []).includes(`${k}${e}`);
+    for (const [ya, yb, e] of [[y0 - g.post, y0, 'lo'], [y0 + g.dy, y0 + g.dy + g.post, 'hi']]) s.push(box(x - half, x + half, ya, yb, 0, short(e) ? g.joistTop : g.fullPost, C('post'), short(e) ? 'postShort' : e === 'hi' ? 'postNear' : 'post'));
     if (g.hasBeams) for (const [xa, xb] of [[x - half - 1.5, x - half], [x + half, x + half + 1.5]]) s.push(box(xa, xb, y0 - g.post, y0 + g.dy + g.post, g.beamTop - g.J, g.beamTop, C('beam'), xa > x ? 'beamNear' : 'beam'));
-    if (k > 0 && k < g.nLines - 1 && g.middlePosts) s.push(box(x - half, x + half, y0 + g.dy / 2 - half, y0 + g.dy / 2 + half, 0, g.beamTop - g.J, C('post'), 'post'));
+    if ((g.midAll || (k > 0 && k < g.nLines - 1)) && g.middlePosts) s.push(box(x - half, x + half, y0 + g.dy / 2 - half, y0 + g.dy / 2 + half, 0, g.beamTop - g.J, C('post'), 'post'));
     // Blocking between the outer joist and the next one, at each post.
     if (withBlocks) for (const yb of [[1.5, 1.5 + 9.125], [g.dy - 1.5 - 9.125, g.dy - 1.5]]) {
+      if (short(yb[0] > 2 ? 'hi' : 'lo')) continue;
       const xa = Math.min(Math.max(x - 0.75, x0 + 1.5), x0 + g.dx - 3);
       s.push(box(xa, xa + 1.5, y0 + yb[0], y0 + Math.min(yb[1], g.spacing - 0.75 + yb[0] - 1.5 + 0.75), jb, jt, C('block'), 'block'));
     }
@@ -195,6 +207,7 @@ export function landingIso(g, railH) {
   const near = (tag) => solids.filter((s) => s.tag === tag).sort((a, b) => (b.c[0] + b.c[1]) - (a.c[0] + a.c[1]))[0];
   const pN = near('postNear'), bN = near('beamNear') || near('beam'), rim = solids.filter((s) => s.tag === 'rim')[1], jN = near('joistNear'), blk = near('block');
   const extras = [];
+  if ((g.walls || []).some((w) => w.side === '-y')) extras.push(wallPlane(-6, g.dx + 44, -g.post - 2, g.z + 20, 'back wall (grab rail on the wall)'));
   if (g.isTop) {
     // The house wall behind the landing, with the door.
     const wallH = g.z + 30;
@@ -205,6 +218,7 @@ export function landingIso(g, railH) {
     } });
   }
   extras.push(floorPlate(-14, g.dx + 14, -14, g.dy + 14));
+  if ((g.walls || []).some((w) => w.side === '+x')) extras.push({ ...wallPlane(-g.post, g.dy + g.post, 0, 0, ''), pts: [[g.dx + g.post + 2, -g.post, 0], [g.dx + g.post + 2, g.dy + g.post, g.z + 44]], draw: (S) => { const X = g.dx + g.post / 2 + 4; const q = [[X, -g.post - 4, 0], [X, g.dy + g.post + 4, 0], [X, g.dy + g.post + 4, g.z + 44], [X, -g.post - 4, g.z + 44]].map(S); const r = [[X - 0.1, -g.post, g.z + 34], [X - 0.1, g.dy + g.post, g.z + 34]].map(S); return `<polygon points="${q.map((p) => p.map(n).join(',')).join(' ')}" fill="#ece6da" stroke="#9b958a" opacity=".85"/><line x1="${n(r[0][0])}" y1="${n(r[0][1])}" x2="${n(r[1][0])}" y2="${n(r[1][1])}" stroke="#8e99a3" stroke-width="6" stroke-linecap="round"/>`; } });
   const callouts = [
     { letter: 'A', at: [pN.c[0], pN.mx[1], g.fullPost - 6], text: 'Post', side: 'right' },
     ...(g.hasBeams ? [{ letter: 'B', at: [bN.mx[0], bN.mx[1] - 2, (bN.mn[2] + bN.mx[2]) / 2], text: 'Beam', side: 'right' }] : []),
@@ -218,9 +232,13 @@ export function landingIso(g, railH) {
     ...(g.hasBeams ? [{ letter: 'B', color: PART_COLORS.beam, name: 'Beam', labels: `${g.id}-B, two boards per beam`, what: `Two 2x6 boards, one bolted to each side of a pair of posts. Its top is ${fmtIn(g.beamTop)} above the floor. The joists sit on it.` }] : []),
     { letter: 'C', color: PART_COLORS.rim, name: 'Rim joist', labels: `${g.id}-R`, what: 'A 2x6 on edge that closes each end of the joists. Screws go through it into the end of each joist.' },
     { letter: 'D', color: PART_COLORS.joist, name: 'Joist', labels: `${g.id}-J`, what: `2x6 boards on edge between the two rims, about ${fmtIn(g.spacing)} apart. The deck boards are screwed to their tops.` },
-    { letter: 'E', color: PART_COLORS.block, name: 'Blocking', labels: `${g.id}-BK`, what: 'A short 2x6 between the outer joist and the next joist, next to each post. The hold-down (a metal tie) bolts the post to it, so the handrail post cannot be pried loose.' },
+    { letter: 'E', color: PART_COLORS.block, name: 'Blocking', labels: `${g.id}-BK`, what: 'A short 2x6 between the outer joist and the next joist, next to each handrail post. The hold-down (a metal tie) bolts the post to it, so the handrail post cannot be pried loose.' },
   ];
-  return `<figure class="isofig">${svg}<figcaption>A 3D view of the ${esc(g.label.toLowerCase())} frame, before the deck boards go on. The posts are drawn full height because they carry the handrail later.</figcaption>${keyTable(key)}</figure>`;
+  const notes = [
+    ...(g.wallPost ? [`The ${g.shortPosts.length === 1 ? 'short post' : `${g.shortPosts.length} short posts`} against the wall (${g.id}-PW, ${fmtFtIn(g.joistTop)} long) only hold up the beam: the handrail on that side screws to the wall.`] : []),
+    ...(g.middlePosts ? [`The short post${g.middlePosts > 1 ? 's' : ''} under the middle of ${g.midAll ? 'each beam' : 'each inside beam'} (${g.id}-PM, ${fmtFtIn(g.beamBottom)} long) ${g.middlePosts > 1 ? 'keep' : 'keeps'} the beam span short.`] : []),
+  ];
+  return `<figure class="isofig">${svg}<figcaption>A 3D view of the ${esc(g.label.toLowerCase())} frame, before the deck boards go on. The handrail posts are drawn full height because they carry the handrail later.${notes.length ? ' ' + esc(notes.join(' ')) : ''}</figcaption>${keyTable(key)}</figure>`;
 }
 
 function floorPlate(x0, x1, y0, y1) {
@@ -264,9 +282,20 @@ export function runIso(g, railH) {
     if (ln.type === 'block') joistY.forEach((yc) => s.push(box(ln.s - 1.75, ln.s + 1.75, yc - 0.75, yc + 0.75, 0, ln.joistBottom, PART_COLORS.gc, 'support')));
     if (ln.type === 'sleeper') s.push(box(ln.s - 7.25, ln.s, 0, g.wd, 0, 1.5, PART_COLORS.gc, 'sleeper'));
   }
-  for (const p of g.posts) for (const [ya, yb] of [[-g.post, 0], [g.wd, g.wd + g.post]]) s.push(box(p.s - half, p.s + half, ya, yb, 0, p.h, PART_COLORS.post, yb > 1 ? 'postNear' : 'post'));
+  for (const p of g.posts) for (const [ya, yb] of [[-g.post, 0], [g.wd, g.wd + g.post]]) {
+    const onWall = g.wallLocal && ((g.wallLocal === 'low') === (yb <= 1));
+    if (onWall && !p.wallH) continue; // rail-only post: not needed with a wall rail
+    s.push(box(p.s - half, p.s + half, ya, yb, 0, onWall ? p.wallH : p.h, PART_COLORS.post, onWall ? 'postShort' : yb > 1 ? 'postNear' : 'post'));
+  }
+  // Return posts where a landing is wider than this run.
+  for (const r of g.returns || []) {
+    const [xa, xb] = r.end === 'top' ? [0.2, 0.2 + g.post] : [jEnd - 0.2 - g.post, jEnd - 0.2];
+    const [ya, yb] = r.local === 'low' ? [-g.post, 0] : [g.wd, g.wd + g.post];
+    s.push(box(xa, xb, ya, yb, 0, r.h, PART_COLORS.post, 'postReturn'));
+  }
   // Blocking next to each post, between the outer joist and the next.
   for (const p of g.posts) if (p.s < jEnd - 1) for (const [ya, yb] of [[1.5, joistY[1] - 0.75], [joistY[g.nJ - 2] + 0.75, g.wd - 1.5]]) {
+    if (g.wallLocal && ((g.wallLocal === 'low') === (ya < 2))) continue; // no hold-down on the wall side
     const zt = h(p.s), xa = Math.max(0, p.s - 0.75);
     s.push(prism('y', [[xa, zt - g.J + 0.3], [xa + 1.5, zt - g.J + 0.3 - 1.5 / g.slope], [xa + 1.5, zt - 1.5 / g.slope - 0.3], [xa, zt - 0.3]], ya, yb, PART_COLORS.block, 'block'));
   }
@@ -278,6 +307,7 @@ export function runIso(g, railH) {
   if (g.hangTop) s.push(box(-30, -0.2, -g.post, g.wd + g.post, h(0) - g.J, g.zTop - g.deckThick, PART_COLORS.ghost, 'ghostTop'));
   if (g.hangBottom) s.push(box(jEnd + 0.2, jEnd + 30, -g.post, g.wd + g.post, h(jEnd) - g.J, h(jEnd), PART_COLORS.ghost, 'ghostBottom'));
   const extras = [floorPlate(g.hangTop ? -32 : -10, g.runLen + (g.hangBottom ? 32 : 12), -14, g.wd + 14)];
+  if (g.wallLocal === 'low') extras.push(wallPlane(-10, g.runLen + 12, -g.post - 2, g.zTop + 14, `${g.wallName || 'window wall'} (grab rail goes on the wall)`));
   const endTag = (x, z, t) => ({ under: false, pts: [[x, g.wd + 16, z]], draw: (S) => { const q = S([x, g.wd + 16, z]); return `<text x="${n(q[0])}" y="${n(q[1])}" text-anchor="middle" class="i-end">${t}</text>`; } });
   extras.push(endTag(4, 0, 'TOP end (high)'), endTag(g.runLen - 4, 0, 'BOTTOM end (low)'));
   const near = (tag) => s.filter((x) => x.tag === tag).sort((a, b) => (b.c[0] + b.c[1]) - (a.c[0] + a.c[1]))[0];
@@ -307,7 +337,7 @@ export function runIso(g, railH) {
   const sp = near('spliceNear');
   if (sp) { const c = next(); call.push({ letter: c, at: [sp.c[0], sp.mx[1], sp.c[2]], text: 'Splice block' }); key.push({ letter: c, color: PART_COLORS.gc, name: 'Splice block', labels: `${g.id}-SP`, what: 'A short board screwed across the joint where each joist meets its toe piece, on one side, to hold them in line.' }); }
   const { svg } = render(s, extras, call, { label: `${g.label}: 3D picture of the frame`, maxH: 420, az: 22, el: 30, callouts: 'topbottom' });
-  return `<figure class="isofig">${svg}<figcaption>A 3D view of ${esc(g.label.toLowerCase())}, before the deck boards go on. The TOP end is at the back, against the landing. The ramp comes down toward you.</figcaption>${keyTable(key)}</figure>`;
+  return `<figure class="isofig">${svg}<figcaption>A 3D view of ${esc(g.label.toLowerCase())}, before the deck boards go on. The TOP end is at the back, against the landing. The ramp comes down toward you.${g.wallLocal ? ` On the ${esc(g.wallName || 'window wall')} side the handrail screws to the wall: posts there that hold up a beam or blocks are cut flush with the joist tops (labels ending in W), and the rest are left out.` : ''}${(g.returns || []).length ? ` The tall post${g.returns.length > 1 ? 's' : ''} at the ${[...new Set(g.returns.map((r) => r.end === 'top' ? 'top' : 'bottom'))].join(' and ')} corner (${g.returns.map((r) => r.label).join(', ')}) ${g.returns.length > 1 ? 'are return posts' : 'is a return post'}: the landing there is wider than this run, so a short curb and handrail close its open edge.` : ''}</figcaption>${keyTable(key)}</figure>`;
 }
 
 /* ---------- the whole ramp, finished ---------- */

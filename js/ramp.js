@@ -29,7 +29,8 @@ export function buildLayout(v, spec) {
   // Top landing: against the house-door wall, covering the door opening.
   const topDepthX = K.landDeck + K.post; // from wall out to outer face of posts (no posts on the wall side)
   const ty = spec.topY ?? Math.max(0, door.y0 - K.post - K.railProj);
-  const top = { kind: 'landing', id: 'L0', label: 'Top landing', r: rect(door.x, ty, topDepthX, K.landOuter), z: v.rise, wallSide: '-x' };
+  // flushBack: the landing runs back to the back wall (same car-side edge), and the runs after it slide back to the wall.
+  const top = { kind: 'landing', id: 'L0', label: 'Top landing', r: spec.flushBack ? rect(door.x, 0, topDepthX, ty + K.landOuter) : rect(door.x, ty, topDepthX, K.landOuter), z: v.rise, wallSide: '-x' };
   segs.push(top);
   let cur = top;
   let z = v.rise;
