@@ -142,7 +142,14 @@ export function frameSegment(v, seg, deck, ctx) {
         // 2 in clear of the joist end, so the joist hanger's side and nails fit between the post and the landing.
         const s0 = end === 'top' ? (seg.overlapTop || 0) + HANGER_CLEAR : joistEnd - K.post - HANGER_CLEAR;
         const ph = h(s0 + K.post / 2) + v.handrailHeight;
-        returns.push({ end, local, over, s0, h: ph, label: `${seg.id}-PR${k}`, curb: `${seg.id}-CR${k}` });
+        const bbR = boundsOf(seg.r);
+        const alongG = (q) => ({ '+x': bbR.x0 + q, '-x': bbR.x1 - q, '+y': bbR.y0 + q, '-y': bbR.y1 - q })[seg.dir];
+        const crossG = (yl) => (lowIsA ? ra + K.post + yl : rb - K.post - yl);
+        const [yl0, yl1] = local === 'low' ? [-K.post, 0] : [wd, wd + K.post];
+        const [A0, A1] = [alongG(s0), alongG(s0 + K.post)].sort((p, q) => p - q), [C0, C1] = [crossG(yl0), crossG(yl1)].sort((p, q) => p - q);
+        const xAx = seg.dir === '+x' || seg.dir === '-x';
+        const box = xAx ? { x0: A0, x1: A1, y0: C0, y1: C1 } : { x0: C0, x1: C1, y0: A0, y1: A1 };
+        returns.push({ end, local, over, s0, box, landId: end === 'top' ? seg.prevId : seg.nextId, h: ph, label: `${seg.id}-PR${k}`, curb: `${seg.id}-CR${k}` });
         add({ label: `${seg.id}-PR${k}`, name: `Return post at the ${end} corner, where the landing is wider than the run (floor to handrail top)`, stock: '4x4GC', len: ph, qty: 1 });
         add({ label: `${seg.id}-CR${k}`, name: `Short curb on the landing edge beside the run (${end} end), from the return post to the landing corner post`, stock: '2x6', len: Math.max(1, over - K.post), qty: 1 });
         ctx.railLen += over;
@@ -329,8 +336,9 @@ function spindleParts(parts, ctx) {
       }
     }
   }
-  // Short returns: the curb runs between the return post and the landing corner post, so its length is the space.
-  for (const c of parts.filter((x) => /-CR\d+$/.test(x.label))) if (c.len > sp.maxGap) spaces.push({ seg: c.label.replace(/-CR\d+$/, ''), key: c.label.slice(c.label.indexOf('-CR') + 2), clear: c.len });
+  // Short returns: the space is the gap from the return post to the nearest landing post, face to face, which is often on
+  // an angle (then the rails are cut to fit at that angle).
+  for (const g of ctx.geom) for (const r of g.returns || []) if ((r.gap || 0) >= sp.maxGap) spaces.push({ seg: g.id, key: r.label.slice(r.label.indexOf('-P') + 2), clear: r.gap, angled: r.angled });
   // Group equal spaces (to 1/4 in) in each part; number the groups when a part has more than one size.
   const groups = {};
   for (const s of spaces) {
@@ -338,9 +346,11 @@ function spindleParts(parts, ctx) {
     const id = `${s.seg}|${s.key}`;
     (groups[id] = groups[id] || {});
     groups[id][cl] = (groups[id][cl] || 0) + 1;
+    if (s.angled) (groups[id].angled = true);
   }
   for (const [id, byLen] of Object.entries(groups)) {
     const [seg, key] = id.split('|');
+    const angled = !!byLen.angled; delete byLen.angled;
     const lens = Object.keys(byLen).map(Number).sort((a, b) => b - a);
     lens.forEach((clear, gi) => {
       const pieces = byLen[clear];
@@ -348,7 +358,7 @@ function spindleParts(parts, ctx) {
       let n = Math.max(1, Math.floor((clear - sp.maxGap) / (sp.width + sp.maxGap)) + 1);
       while ((clear - n * sp.width) / (n + 1) >= sp.maxGap - 0.125) n++;
       const gap = (clear - n * sp.width) / (n + 1);
-      out.push({ label: `${seg}-TR${suf}`, name: `Top rail, 2x4 on edge between posts (top ${sp.top} in above the deck). Cut to fit each space; this is the planned length`, stock: '2x4', len: clear, qty: pieces });
+      out.push({ label: `${seg}-TR${suf}`, name: `Top rail, 2x4 on edge between posts (top ${sp.top} in above the deck). Cut to fit each space; this is the planned length${angled ? '. This short return runs on an angle between the two posts: dry-fit and cut both ends to that angle' : ''}`, stock: '2x4', len: clear, qty: pieces });
       out.push({ label: `${seg}-BR${suf}`, name: `Bottom rail, 2x4 on edge between posts (bottom ${sp.bottom} in above the deck). Cut to fit each space`, stock: '2x4', len: clear, qty: pieces });
       out.push({ label: `${seg}-SB${suf}`, name: `Spindle, ${n} per space between posts, about ${fmtGap(gap)} apart (gap under 4 in)`, stock: 'spindle', len: sp.top - sp.bottom, qty: pieces * n });
       ctx.grk += pieces * 2 * 4; // 2 angled screws at each end of each rail
@@ -407,12 +417,23 @@ export function rampParts(v, layout, deckId = 'wood', framing = 'treated', raili
       const prev = layout.segs[i - 1];
       const next = layout.segs[i + 1];
       ctx.isLast = isLast;
-      add(frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing'), prevLand: prev && prev.kind === 'landing' ? prev.r : null, prevId: prev && prev.kind === 'landing' ? prev.id : null, nextLand: next && next.kind === 'landing' ? next.r : null }, deck, ctx), w0);
+      add(frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing'), prevLand: prev && prev.kind === 'landing' ? prev.r : null, prevId: prev && prev.kind === 'landing' ? prev.id : null, nextId: next && next.kind === 'landing' ? next.id : null, nextLand: next && next.kind === 'landing' ? next.r : null }, deck, ctx), w0);
     } else {
       ctx.isLast = false;
       add(frameSegment(v, s, deck, ctx), w0);
     }
   });
+  // Each return closes the gap from its post to the nearest landing post, measured face to face (often on an angle).
+  for (const g of ctx.geom) for (const r of g.returns || []) {
+    const lp = (ctx.landPosts || {})[r.landId] || [];
+    let best = null;
+    for (const p of lp) {
+      const gx = Math.max(0, p.x0 - r.box.x1, r.box.x0 - p.x1), gy = Math.max(0, p.y0 - r.box.y1, r.box.y0 - p.y1);
+      const d = Math.hypot(gx, gy);
+      if (!best || d < best.d) best = { d, gx, gy };
+    }
+    if (best) { r.gap = Math.round(best.d * 16) / 16; r.angled = best.gx > 0.05 && best.gy > 0.05; }
+  }
   if (railing === 'spindle') parts.push(...spindleParts(parts, ctx));
   // Bends in the round rail: where it changes from level to sloped, turns a corner, or turns into a return.
   const built = layout.segs.filter((s) => s.kind !== 'floor').length;
