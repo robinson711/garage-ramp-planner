@@ -56,7 +56,7 @@ export function buildLayout(v, spec) {
       rr = dy > 0 ? rect(x0, b.y1 - pIn, W, leg.run) : rect(x0, b.y0 + pIn - leg.run, W, leg.run);
     }
     const drop = leg.run / slope;
-    const run = { kind: 'run', id: 'R' + (i + 1), label: `Ramp run ${i + 1}`, r: rr, dir: leg.dir, run: leg.run, zTop: z, zBot: Math.max(0, z - drop) };
+    const run = { kind: 'run', id: 'R' + (i + 1), label: `Ramp run ${i + 1}`, r: rr, dir: leg.dir, run: leg.run, zTop: z, zBot: Math.max(0, z - drop), overlapTop: dy !== 0 && cur.kind === 'landing' ? K.post : 0 };
     segs.push(run);
     z = Math.max(0, z - drop);
     const rb = boundsOf(rr);

@@ -257,9 +257,11 @@ export function runIso(g, railH) {
   for (const ln of g.lines) if (ln.s < jEnd) cutsAt.push(Math.max(0, ln.s - 3.25), Math.min(jEnd, ln.s + 3.25));
   const cuts = [...new Set(cutsAt.map((x) => Math.round(x * 100) / 100))].sort((a, b) => a - b);
   const joistY = Array.from({ length: g.nJ }, (_, i) => Math.min(g.wd - 0.75, Math.max(0.75, i * g.spacing)));
+  const cutLow = (g.cutOuter || []).includes('low'), cutHigh = (g.cutOuter || []).includes('high');
   joistY.forEach((yc, i) => {
+    const start = (i === 0 && cutLow) || (i === g.nJ - 1 && cutHigh) ? g.overlapTop : 0;
     for (let k = 0; k < cuts.length - 1; k++) {
-      const a = cuts[k], b = cuts[k + 1];
+      const a = Math.max(cuts[k], start), b = cuts[k + 1];
       if (b - a < 0.01) continue;
       s.push(prism('y', [[a, h(a) - g.J], [b, h(b) - g.J], [b, h(b)], [a, h(a)]], yc - 0.75, yc + 0.75, PART_COLORS.joist, i === g.nJ - 1 ? 'joistNear' : 'joist'));
     }
@@ -274,7 +276,7 @@ export function runIso(g, railH) {
         const za = Math.max(0.25, zTall - (a - g.sFlat) / g.slope), zb = Math.max(0.25, zTall - (b - g.sFlat) / g.slope);
         s.push(prism('y', [[a, 0], [b, 0], [b, zb], [a, za]], yc - 0.75, yc + 0.75, PART_COLORS.gc, i === g.nJ - 1 ? 'toeNear' : 'toe'));
       }
-      s.push(box(g.sFlat - 9, g.sFlat + 9, yc + 0.75, yc + 2.25, Math.max(0, zTall - 6.2), zTall - 0.8, PART_COLORS.gc, i === g.nJ - 1 ? 'spliceNear' : 'splice'));
+      s.push(box(g.sFlat - 9, g.sFlat + 9, i === g.nJ - 1 ? yc - 2.25 : yc + 0.75, i === g.nJ - 1 ? yc - 0.75 : yc + 2.25, zTall - 5.5, zTall, PART_COLORS.gc, i === g.nJ - 1 ? 'spliceNear' : 'splice'));
     });
   }
   for (const ln of g.lines) {
@@ -289,7 +291,7 @@ export function runIso(g, railH) {
   }
   // Return posts where a landing is wider than this run.
   for (const r of g.returns || []) {
-    const [xa, xb] = r.end === 'top' ? [0.2, 0.2 + g.post] : [jEnd - 0.2 - g.post, jEnd - 0.2];
+    const [xa, xb] = [r.s0 + 0.1, r.s0 + g.post - 0.1];
     const [ya, yb] = r.local === 'low' ? [-g.post, 0] : [g.wd, g.wd + g.post];
     s.push(box(xa, xb, ya, yb, 0, r.h, PART_COLORS.post, 'postReturn'));
   }

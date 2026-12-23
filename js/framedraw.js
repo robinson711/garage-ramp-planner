@@ -30,7 +30,7 @@ const svg = (w, h, body, label) => `<svg viewBox="0 0 ${w} ${h}" class="framepic
 /** Plan view of a run: top end on the left, bottom end on the right. */
 export function runPlan(g) {
   const W = 760, padL = 110, padR = 80, sc = (W - padL - padR) / g.along;
-  const deckTop = 100, wd = g.wd * sc, post = g.post * sc;
+  const deckTop = g.wallLocal === 'low' ? 128 : 100, wd = g.wd * sc, post = g.post * sc;
   const X = (s) => padL + s * sc;
   const Y = (y) => deckTop + y * sc;
   const H = deckTop + wd + post + 110;
@@ -39,7 +39,8 @@ export function runPlan(g) {
   parts.push(`<rect x="${n(X(0))}" y="${n(Y(0))}" width="${n(g.runLen * sc)}" height="${n(wd)}" class="f-deck"/>`);
   for (let i = 0; i < g.nJ; i++) {
     const y = Math.min(g.wd - 0.75, Math.max(0.75, i * g.spacing));
-    parts.push(`<rect x="${n(X(0))}" y="${n(Y(y) - 0.75 * sc)}" width="${n(g.joistEnd * sc)}" height="${n(Math.max(2, 1.5 * sc))}" class="f-joist"/>`);
+    const st = (i === 0 && (g.cutOuter || []).includes('low')) || (i === g.nJ - 1 && (g.cutOuter || []).includes('high')) ? g.overlapTop : 0;
+    parts.push(`<rect x="${n(X(st))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.joistEnd - st) * sc)}" height="${n(Math.max(2, 1.5 * sc))}" class="f-joist"/>`);
     if (g.sFlat != null) parts.push(`<rect x="${n(X(g.sFlat))}" y="${n(Y(y) - 0.75 * sc)}" width="${n((g.runLen - g.sFlat) * sc)}" height="${n(Math.max(2, 1.5 * sc))}" class="f-toe"/>`);
   }
   // Support lines.
@@ -55,14 +56,14 @@ export function runPlan(g) {
     parts.push(`<rect x="${n(X(p.s) - post / 2)}" y="${n(Y(y))}" width="${n(post)}" height="${n(post)}" class="f-post${onWall ? ' mid' : ''}"/>`);
   }
   for (const r of g.returns || []) {
-    const xs = r.end === 'top' ? X(0) : X(g.joistEnd) - post;
+    const xs = X(r.s0);
     parts.push(`<rect x="${n(xs)}" y="${n(Y(r.local === 'low' ? -g.post : g.wd))}" width="${n(post)}" height="${n(post)}" class="f-post"/>`);
     parts.push(tag(xs + post / 2, r.local === 'low' ? Y(-g.post) - 10 : Y(g.wd + g.post) + 22, `return post ${r.label}`, r.end === 'top' ? 'start' : 'end'));
   }
   if (g.wallLocal) {
     const wy = g.wallLocal === 'low' ? Y(-g.post) - 8 : Y(g.wd + g.post) + 8;
     parts.push(`<rect x="${n(X(0) - 10)}" y="${n(wy - 3)}" width="${n(g.runLen * sc + 20)}" height="6" class="f-house"/>`);
-    parts.push(tag(X(g.runLen * 0.55), g.wallLocal === 'low' ? wy - 8 : wy + 22, `${(g.wallName || 'window wall').toUpperCase()}: grab rail on the wall; pale posts are cut short`, 'middle'));
+    parts.push(tag(X(g.runLen * 0.5), g.wallLocal === 'low' ? Y(0) - post - 76 : wy + 22, `${(g.wallName || 'window wall').toUpperCase()} along this ${g.wallLocal === 'low' ? 'top' : 'bottom'} edge: grab rail on the wall; pale posts are cut short`, 'middle'));
   }
   const kindName = { beam: 'beam', block: 'blocks', sleeper: 'sleeper', none: '' };
   g.posts.forEach((p, i) => {

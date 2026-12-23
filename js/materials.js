@@ -63,7 +63,7 @@ export function frameSegment(v, seg, deck, ctx) {
       add({ label: `${seg.id}-T`, name: 'Tapered toe joist (rip on a long angle)', stock: '2x8GC', len: toeLen, qty: nJ, width: hiH, taper: [r16(hiH), r16(Math.max(0, loH))], note: `Rip from ${r16(hiH)} in tall down to ${r16(Math.max(0.125, loH))} in` });
       add({ label: `${seg.id}-S`, name: 'Flat sleeper under joist ends', stock: '2x8GC', len: wd, qty: 1, note: 'Lies flat on the floor' });
       ctx.grk += nJ * 2; // toe joists screwed to the sleeper and to the 2x6 joist ends (with a splice block)
-      add({ label: `${seg.id}-SP`, name: 'Splice block where each toe meets its 2x6 joist (one side)', stock: '2x8GC', len: 18, qty: nJ });
+      add({ label: `${seg.id}-SP`, name: 'Splice block where each toe meets its 2x6 joist (inside face), ripped to 5-1/2 in tall', stock: '2x8GC', len: 18, qty: nJ, note: 'Rip to 5-1/2 in tall: top flush with the joist, bottom off the floor' });
       ctx.grk += nJ * 4;
       ctx.warnings.push({ code: 'toe', msg: `${seg.label}: the tapered toe at the bottom gets thin. Brush preservative on every ripped face, and use screws short enough that none reaches the floor where the toe is under 1-1/2 in. Have a pro look at this detail.` });
     }
@@ -85,7 +85,14 @@ export function frameSegment(v, seg, deck, ctx) {
         else if (jb > 0) { blocks.push(Math.max(jb, 0.75)); ctx.warnings.push({ code: 'thin-block', msg: `${seg.label}: a support block would be only ${r16(Math.max(jb, 0.75))} in tall. Use a ground-contact 2x sleeper or shims there instead, and have a pro check it.` }); }
         else ctx.warnings.push({ code: 'no-support', msg: `${seg.label}: no room for a support at ${Math.round(s)} in from its top. The joists rest on the sleeper there; check it.` });
       }
-      posts.push({ s, h: h(s) + v.handrailHeight });
+      if (atSleeper) {
+        // The 2x6 joists end and the toe begins here, with an 18 in splice block on the joint. The post goes just past the
+        // splice, beside the toe while it is still 5-1/2 in tall, or else just above it, beside the 2x6.
+        const below = s + 11, above = s - 11;
+        const prevS = posts.length ? posts[posts.length - 1].s : 0;
+        const ps = h(below + K.post / 2) - deck.thick >= J && below - prevS <= MAX_SUPPORT ? below : above;
+        posts.push({ s: ps, h: h(ps) + v.handrailHeight, nearSleeper: true });
+      } else posts.push({ s, h: h(s) + v.handrailHeight });
       geoLines.push({ s, deckH: h(s), joistBottom: jb, type: atSleeper ? 'sleeper' : jb - J >= 1.5 ? 'beam' : jb >= 1.5 ? 'block' : 'none', beamTop: jb, beamBottom: jb - J });
     }
     // Posts also at the very top of the run (shared with landing posts) are provided by the landing.
@@ -129,16 +136,40 @@ export function frameSegment(v, seg, deck, ctx) {
         const local = (glob === 'a') === lowIsA ? 'low' : 'high';
         if (wall && local === seg.wallLocal) continue;
         const k = returns.length + 1;
-        const ph = (end === 'top' ? seg.zTop : seg.zBot) + v.handrailHeight;
-        returns.push({ end, local, over, h: ph, label: `${seg.id}-PR${k}`, curb: `${seg.id}-CR${k}` });
+        const s0 = end === 'top' ? (seg.overlapTop || 0) : joistEnd - K.post;
+        const ph = h(s0 + K.post / 2) + v.handrailHeight;
+        returns.push({ end, local, over, s0, h: ph, label: `${seg.id}-PR${k}`, curb: `${seg.id}-CR${k}` });
         add({ label: `${seg.id}-PR${k}`, name: `Return post at the ${end} corner, where the landing is wider than the run (floor to handrail top)`, stock: '4x4GC', len: ph, qty: 1 });
         add({ label: `${seg.id}-CR${k}`, name: `Short curb on the landing edge beside the run (${end} end), from the return post to the landing corner post`, stock: '2x6', len: Math.max(1, over - K.post), qty: 1 });
         ctx.railLen += over;
       }
     }
     ctx.returnsN = (ctx.returnsN || 0) + returns.length;
+    // Where this run starts inside a landing's post strip, a landing post can stand right where an outer joist would hang.
+    // That joist starts at the post instead: it is shorter, and its top end hangs on the post's face.
+    const cutOuter = [];
+    if (seg.overlapTop && seg.prevId && ctx.landPosts && ctx.landPosts[seg.prevId]) {
+      const bb = boundsOf(seg.r);
+      const along0 = { '+y': bb.y0, '-y': bb.y1, '+x': bb.x0, '-x': bb.x1 }[seg.dir];
+      const sgn = seg.dir[0] === '+' ? 1 : -1;
+      const strip = [along0, along0 + sgn * seg.overlapTop].sort((p, q) => p - q);
+      const xAxis = seg.dir === '+y' || seg.dir === '-y';
+      for (const [loc, c0, c1] of [['a', ra + K.post, ra + K.post + 1.5], ['b', rb - K.post - 1.5, rb - K.post]]) {
+        const hit = ctx.landPosts[seg.prevId].some((pp) => {
+          const [p0, p1] = xAxis ? [pp.x0, pp.x1] : [pp.y0, pp.y1];
+          const [q0, q1] = xAxis ? [pp.y0, pp.y1] : [pp.x0, pp.x1];
+          return p0 < c1 - 0.01 && p1 > c0 + 0.01 && q0 < strip[1] - 0.01 && q1 > strip[0] + 0.01;
+        });
+        if (hit) cutOuter.push((loc === 'a') === lowIsA ? 'low' : 'high');
+      }
+    }
+    if (cutOuter.length) {
+      const jp = parts.find((p) => p.label === `${seg.id}-J`);
+      jp.qty -= cutOuter.length;
+      add({ label: `${seg.id}-JP`, name: `Outer joist that starts at the landing corner post: its top end hangs on the post face (joist hanger)`, stock: '2x6', len: (joistEnd - seg.overlapTop) * factor, qty: cutOuter.length, note: jp.note });
+    }
     const railPosts = posts.length * (wall ? 1 : 2) + returns.length, allPosts = railPosts + (wall ? posts.filter((pt) => pt.wallH).length : 0);
-    ctx.geom.push({ kind: 'run', id: seg.id, label: seg.label, dir: seg.dir, along, runLen, slope, zTop: seg.zTop, zBot: seg.zBot, wd, outer: K.outer, post: K.post, nJ, spacing: wd / (nJ - 1), joistEnd, sFlat: isLast && sFlat < runLen ? sFlat : null, isLast, hangTop: !!seg.hangTop, hangBottom: !!seg.hangBottom, deckThick: deck.thick, J, lines: geoLines, posts: posts.map((pt, i) => ({ ...pt, label: `${seg.id}-P${i + 1}` })), wallLocal: wall ? seg.wallLocal : null, wallName: wall ? wn : null, returns, factor, toeLowH: isLast ? h(runLen) - deck.thick : null });
+    ctx.geom.push({ kind: 'run', id: seg.id, label: seg.label, dir: seg.dir, along, runLen, slope, zTop: seg.zTop, zBot: seg.zBot, wd, outer: K.outer, post: K.post, nJ, spacing: wd / (nJ - 1), joistEnd, sFlat: isLast && sFlat < runLen ? sFlat : null, isLast, hangTop: !!seg.hangTop, hangBottom: !!seg.hangBottom, deckThick: deck.thick, J, lines: geoLines, posts: posts.map((pt, i) => ({ ...pt, label: `${seg.id}-P${i + 1}` })), wallLocal: wall ? seg.wallLocal : null, wallName: wall ? wn : null, returns, cutOuter, overlapTop: seg.overlapTop || 0, factor, toeLowH: isLast ? h(runLen) - deck.thick : null });
     if (railPosts) add({ label: `${seg.id}-BK`, name: 'Blocking between the outer joists at each handrail post (for the hold-down)', stock: '2x6', len: JOIST_SPACING - 1.5, qty: railPosts });
     ctx.holdDowns += railPosts;
     ctx.grk += railPosts * 4;
@@ -153,13 +184,14 @@ export function frameSegment(v, seg, deck, ctx) {
     ctx.grk8 += lines.length * nJ * 2 + 2 * Math.ceil((runLen * factor) / 16); // joists down into beams, curbs down into the outer joist every 16 in
     ctx.grk += allPosts * 2; // curbs to posts
     ctx.brackets += railPosts;
-    // The wall rail runs the full length. A post-mounted rail on a toe run ends 12 in past its last post.
+    // The wall rail runs the full length plus 12 in, then turns back to the wall. A post-mounted rail on a toe run ends
+    // at its last post, so its end is not left loose in the air.
     const oneRail = runLen * factor + 12 * (isLast ? 1 : 0);
-    const postRail = isLast ? Math.min(runLen, lastPostS) * factor + 12 : oneRail;
+    const postRail = isLast ? Math.min(runLen, lastPostS) * factor : oneRail;
     if (isLast && lastPostS < runLen - 1) {
-      const short = Math.round((runLen - lastPostS - 12 / factor) / 12 * 10) / 10;
+      const short = Math.round((runLen - lastPostS) / 12 * 10) / 10;
       ctx.railShort = { seg: seg.label, ft: short, wall };
-      ctx.warnings.push({ code: 'rail-short', msg: `${seg.label}: the bottom ${Math.round(runLen - lastPostS)} in of the run is the thin tapered toe, with nothing solid to bolt a post to. The post-mounted handrail ends 12 in past the last post, about ${short} ft before the bottom of the ramp. ${wall ? `The ${wn} rail runs all the way down, so there is a rail to hold on one side the whole way (a handrail on at least one side is the usual rule: IRC R311.8.3, UNVERIFIED).` : 'With posts on both sides, NO handrail reaches the bottom: have a pro check this before building.'}` });
+      ctx.warnings.push({ code: 'rail-short', msg: `${seg.label}: the bottom ${Math.round(runLen - lastPostS)} in of the run is the thin tapered toe, with nothing solid to bolt a post to. The post-mounted handrail ends at the last post, about ${short} ft before the bottom of the ramp (owner decision pending). ${wall ? `The ${wn} rail runs all the way down, so there is a rail to hold on one side the whole way (a handrail on at least one side is the usual rule: IRC R311.8.3, UNVERIFIED).` : 'With posts on both sides, NO handrail reaches the bottom: have a pro check this before building.'}` });
     }
     ctx.railLen += wall ? postRail : 2 * postRail;
     if (wall) { ctx.wallRail += oneRail; ctx.wallSides[seg.id] = 1; ctx.wallNames.push(wn); ctx.postsSaved += posts.length - posts.filter((pt) => pt.wallH).length; }
@@ -183,7 +215,9 @@ export function frameSegment(v, seg, deck, ctx) {
   add({ label: `${seg.id}-R`, name: 'Rim joist across the joist ends', stock: '2x6', len: dy, qty: 2 });
   // Beam lines stand inside the box ends: 3-1/4 in in from the house wall (so the outer beam ply clears it), 1-3/4 in
   // elsewhere (so the post stays inside the landing and out of the next run's joists).
-  const xA = isTop ? K.post / 2 + 1.5 : K.post / 2, xB = dx - K.post / 2;
+  // Both plies of every beam must sit under the joist box: the line center is 3-1/4 in (half a post plus a ply) inside
+  // each box end, and 1 in more at the house wall so the bolt heads clear it.
+  const xA = K.post / 2 + 1.5 + (isTop ? 1 : 0), xB = dx - K.post / 2 - 1.5;
   const nLines = Math.max(2, Math.ceil((xB - xA) / MAX_SUPPORT) + 1);
   const lineX = Array.from({ length: nLines }, (_, k) => xA + ((xB - xA) * k) / (nLines - 1));
   const hasBeams = jb - J >= 1.5;
@@ -216,6 +250,8 @@ export function frameSegment(v, seg, deck, ctx) {
   }
   const fullPost = z + v.handrailHeight;
   const nShort = shortPosts.length;
+  ctx.landPosts = ctx.landPosts || {};
+  ctx.landPosts[seg.id] = lineX.flatMap((cx, k) => ['lo', 'hi'].map((e) => ({ k, e, x0: b.x0 + cx - K.post / 2, x1: b.x0 + cx + K.post / 2, y0: e === 'lo' ? b.y0 : b.y1 - K.post, y1: e === 'lo' ? b.y0 + K.post : b.y1 })));
   const nFull = nLines * 2 - nShort;
   const railSides = Object.keys(sides).filter((k) => sides[k] === 'rail');
   const wallSides = Object.keys(sides).filter((k) => sides[k] === 'wall');
@@ -264,25 +300,54 @@ export const SPINDLE = { maxGap: 4, width: 1.25, bottom: 2, top: 32, railD: 3.5,
 function spindleParts(parts, ctx) {
   const out = [];
   const sp = SPINDLE;
-  for (const c of parts.filter((x) => /-C(R\d+)?$/.test(x.label))) {
-    const ret = /-CR\d+$/.test(c.label);
-    const seg = c.label.replace(/-CR?\d*$/, '');
-    const suf = ret ? c.label.slice(c.label.indexOf('-CR') + 2) : ''; // 'R1' for a return
-    const sides = ret ? 1 : c.qty - ((ctx.wallSides || {})[seg] || 0);
-    if (sides <= 0) continue;
-    const bays = Math.ceil(c.len / sp.maxBay);
-    const clear = r16(c.len / bays - 3.5);
-    let n = Math.max(1, Math.floor((clear - sp.maxGap) / (sp.width + sp.maxGap)) + 1);
-    while ((clear - n * sp.width) / (n + 1) >= sp.maxGap - 0.125) n++;
-    const gap = (clear - n * sp.width) / (n + 1);
-    const pieces = sides * bays;
-    out.push({ label: `${seg}-TR${suf}`, name: `Top rail, 2x4 on edge between posts (top ${sp.top} in above the deck). Cut to fit each space; this is the planned length`, stock: '2x4', len: clear, qty: pieces });
-    out.push({ label: `${seg}-BR${suf}`, name: `Bottom rail, 2x4 on edge between posts (bottom ${sp.bottom} in above the deck). Cut to fit each space`, stock: '2x4', len: clear, qty: pieces });
-    out.push({ label: `${seg}-SB${suf}`, name: `Spindle, ${n} per space between posts, about ${fmtGap(gap)} apart (gap under 4 in)`, stock: 'spindle', len: sp.top - sp.bottom, qty: pieces * n });
-    ctx.grk += pieces * 2 * 4; // 2 angled screws at each end of each rail
-    ctx.spindleScrews += pieces * n * 4; // 2 screws into each rail
-    ctx.spindles = (ctx.spindles || 0) + pieces * n;
-    ctx.cutEnds += pieces * (2 + n) * 2;
+  // Every space between two railing posts, worked out from where the posts really stand. Spaces longer than 48 in are
+  // not built: the planner never leaves a rail span that long.
+  const spaces = []; // { seg, key: '' | 'R1', clear }
+  for (const g of ctx.geom) {
+    if (g.kind === 'run') {
+      const sides = g.wallLocal ? 1 : 2;
+      const top = (g.returns || []).find((r) => r.end === 'top');
+      const bot = (g.returns || []).find((r) => r.end === 'bottom');
+      const pts = [top ? top.s0 + g.post / 2 : g.post / 2, ...g.posts.map((p) => p.s), ...(bot ? [bot.s0 + g.post / 2] : g.hangBottom ? [g.joistEnd - g.post / 2] : [])].sort((a, b) => a - b);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const clear = (pts[i + 1] - pts[i] - g.post) * g.factor;
+        for (let k = 0; k < sides; k++) if (clear > sp.maxGap) spaces.push({ seg: g.id, key: '', clear });
+      }
+    } else if (g.kind === 'landing') {
+      for (const [side, t] of Object.entries(g.sides || {})) {
+        if (t !== 'rail') continue;
+        if (side === '-y' || side === '+y') for (let k = 0; k < g.nLines - 1; k++) spaces.push({ seg: g.id, key: '', clear: g.lineX[k + 1] - g.lineX[k] - g.post });
+        else spaces.push({ seg: g.id, key: '', clear: g.dy });
+      }
+    }
+  }
+  // Short returns: the curb runs between the return post and the landing corner post, so its length is the space.
+  for (const c of parts.filter((x) => /-CR\d+$/.test(x.label))) if (c.len > sp.maxGap) spaces.push({ seg: c.label.replace(/-CR\d+$/, ''), key: c.label.slice(c.label.indexOf('-CR') + 2), clear: c.len });
+  // Group equal spaces (to 1/4 in) in each part; number the groups when a part has more than one size.
+  const groups = {};
+  for (const s of spaces) {
+    const cl = Math.round(s.clear * 4) / 4;
+    const id = `${s.seg}|${s.key}`;
+    (groups[id] = groups[id] || {});
+    groups[id][cl] = (groups[id][cl] || 0) + 1;
+  }
+  for (const [id, byLen] of Object.entries(groups)) {
+    const [seg, key] = id.split('|');
+    const lens = Object.keys(byLen).map(Number).sort((a, b) => b - a);
+    lens.forEach((clear, gi) => {
+      const pieces = byLen[clear];
+      const suf = key || (lens.length > 1 ? String(gi + 1) : '');
+      let n = Math.max(1, Math.floor((clear - sp.maxGap) / (sp.width + sp.maxGap)) + 1);
+      while ((clear - n * sp.width) / (n + 1) >= sp.maxGap - 0.125) n++;
+      const gap = (clear - n * sp.width) / (n + 1);
+      out.push({ label: `${seg}-TR${suf}`, name: `Top rail, 2x4 on edge between posts (top ${sp.top} in above the deck). Cut to fit each space; this is the planned length`, stock: '2x4', len: clear, qty: pieces });
+      out.push({ label: `${seg}-BR${suf}`, name: `Bottom rail, 2x4 on edge between posts (bottom ${sp.bottom} in above the deck). Cut to fit each space`, stock: '2x4', len: clear, qty: pieces });
+      out.push({ label: `${seg}-SB${suf}`, name: `Spindle, ${n} per space between posts, about ${fmtGap(gap)} apart (gap under 4 in)`, stock: 'spindle', len: sp.top - sp.bottom, qty: pieces * n });
+      ctx.grk += pieces * 2 * 4; // 2 angled screws at each end of each rail
+      ctx.spindleScrews += pieces * n * 4; // 2 screws into each rail
+      ctx.spindles = (ctx.spindles || 0) + pieces * n;
+      ctx.cutEnds += pieces * (2 + n) * 2;
+    });
   }
   return out;
 }
@@ -334,7 +399,7 @@ export function rampParts(v, layout, deckId = 'wood', framing = 'treated', raili
       const prev = layout.segs[i - 1];
       const next = layout.segs[i + 1];
       ctx.isLast = isLast;
-      add(frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing'), prevLand: prev && prev.kind === 'landing' ? prev.r : null, nextLand: next && next.kind === 'landing' ? next.r : null }, deck, ctx), w0);
+      add(frameSegment(v, { ...s, hangTop: !!(prev && prev.kind === 'landing'), hangBottom: !!(next && next.kind === 'landing'), prevLand: prev && prev.kind === 'landing' ? prev.r : null, prevId: prev && prev.kind === 'landing' ? prev.id : null, nextLand: next && next.kind === 'landing' ? next.r : null }, deck, ctx), w0);
     } else {
       ctx.isLast = false;
       add(frameSegment(v, s, deck, ctx), w0);
@@ -344,7 +409,7 @@ export function rampParts(v, layout, deckId = 'wood', framing = 'treated', raili
   // Bends in the round rail: where it changes from level to sloped, turns a corner, or turns into a return.
   const built = layout.segs.filter((s) => s.kind !== 'floor').length;
   const wallPieces = Object.values(ctx.wallSides).reduce((t, n) => t + n, 0);
-  ctx.elbows = (built - 1) * (windowRail === 'wall' && backRail === 'wall' ? 1 : 2) + 2 * (ctx.returnsN || 0) + Math.max(0, wallPieces - 1);
+  ctx.elbows = (built - 1) * (windowRail === 'wall' && backRail === 'wall' ? 1 : 2) + 2 * (ctx.returnsN || 0) + Math.max(0, wallPieces - 1) + (wallPieces ? 2 : 0); // plus one at each end of the wall rail, to turn it back to the wall
   if (ctx.wallRail) {
     const names = [...new Set(ctx.wallNames)];
     const win = names.includes('window wall');
@@ -366,7 +431,7 @@ function hardwareFrom(ctx, deck) {
     { key: deck.screw, qtyUnits: screws + (same ? sp : 0), why: `${screws} screws: 2 where each deck board crosses each joist${same && sp ? `, plus ${sp} for the spindles (2 at each end)` : ''}` },
     ...(sp && !same ? [{ key: 'deckScrew', qtyUnits: sp, why: `${sp} screws for the spindles: 2 at each end` }] : []),
     { key: 'hanger', qtyUnits: ctx.hangers, why: `${ctx.hangers} hangers: each run joist end that meets a landing` },
-    { key: 'sdScrew', qtyUnits: ctx.hangers * 10, why: `${ctx.hangers * 10} connector screws: 10 per hanger (check Simpson's chart)` },
+    { key: 'hangerNail', qtyUnits: ctx.hangers * 8, why: `${ctx.hangers * 8} hanger nails: 4 into the landing and 4 angled through the joist, per hanger (check the label on the hanger)` },
     { key: 'bolt', qtyUnits: ctx.bolts, why: `${ctx.bolts} bolts, 6 in long: 2 through each post and the outer joist beside it (5 in of wood)` },
     { key: 'bolt8', qtyUnits: ctx.bolts8, why: `${ctx.bolts8} bolts, 8 in long: 2 through ply, post and ply at each end of every beam, and through each middle post (6-1/2 in of wood plus washer and nut)` },
     { key: 'nut', qtyUnits: ctx.bolts + ctx.bolts8, why: '1 nut per bolt' },

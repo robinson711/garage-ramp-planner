@@ -344,3 +344,53 @@ test('audit fixes: landing boxes fill the layout, long bolts and screws listed, 
   const r2 = g('R2');
   for (const pt of r2.posts) assert.ok(r2.zTop - pt.s / r2.slope - r2.deckThick >= 5.5 - 1e-6);
 });
+
+test('no two solid parts overlap in plan view (posts, return posts, landing beam plies, run outer joists)', () => {
+  for (const extra of [{}, { backWall: 'gap' }, { windowRail: 'posts', backWall: 'gap' }]) {
+    const p = computePlan(project, prices, { ...defaultState(project), ...extra });
+    const segById = Object.fromEntries(p.access.segs.map((s) => [s.id, s]));
+    const B = (s) => ({ x0: s.r.cx - s.r.w / 2, x1: s.r.cx + s.r.w / 2, y0: s.r.cy - s.r.h / 2, y1: s.r.cy + s.r.h / 2 });
+    const boxes = []; // { what, x0, x1, y0, y1 }
+    for (const g of p.geom) {
+      const b = B(segById[g.id]);
+      if (g.kind === 'landing') {
+        for (const cx of g.lineX) {
+          const X = b.x0 + cx;
+          for (const e of ['lo', 'hi']) boxes.push({ what: `${g.id} post`, x0: X - 1.75, x1: X + 1.75, y0: e === 'lo' ? b.y0 : b.y1 - 3.5, y1: e === 'lo' ? b.y0 + 3.5 : b.y1 });
+          if (g.hasBeams) for (const [a, c] of [[X - 3.25, X - 1.75], [X + 1.75, X + 3.25]]) {
+            assert.ok(a >= b.x0 - 1e-6 && c <= b.x1 + 1e-6, `${g.id} beam ply sticks out of its joist box`);
+            boxes.push({ what: `${g.id} ply`, x0: a, x1: c, y0: b.y0, y1: b.y1, ply: true });
+          }
+        }
+      } else if (g.kind === 'run') {
+        const xAxis = g.dir === '+x' || g.dir === '-x';
+        const [ra, rb] = xAxis ? [b.y0, b.y1] : [b.x0, b.x1];
+        const lowIsA = { '+x': true, '-x': false, '+y': false, '-y': true }[g.dir];
+        const cross = (yl) => (lowIsA ? ra + 3.5 + yl : rb - 3.5 - yl);
+        const along = (s) => ({ '+x': b.x0 + s, '-x': b.x1 - s, '+y': b.y0 + s, '-y': b.y1 - s })[g.dir];
+        const put = (what, s0, s1, y0, y1) => {
+          const [a0, a1] = [along(s0), along(s1)].sort((m, n) => m - n), [c0, c1] = [cross(y0), cross(y1)].sort((m, n) => m - n);
+          boxes.push(xAxis ? { what, x0: a0, x1: a1, y0: c0, y1: c1 } : { what, x0: c0, x1: c1, y0: a0, y1: a1 });
+        };
+        const sideY = (loc) => (loc === 'low' ? [-3.5, 0] : [g.wd, g.wd + 3.5]);
+        for (const pt of g.posts) for (const loc of ['low', 'high']) {
+          if (g.wallLocal === loc && !pt.wallH) continue;
+          put(`${pt.label} ${loc}`, pt.s - 1.75, pt.s + 1.75, ...sideY(loc));
+        }
+        for (const r of g.returns || []) put(r.label, r.s0, r.s0 + 3.5, ...sideY(r.local));
+        for (const loc of ['low', 'high']) {
+          const st = (g.cutOuter || []).includes(loc) ? g.overlapTop : 0;
+          put(`${g.id} outer joist ${loc}`, st, g.joistEnd, ...(loc === 'low' ? [0, 1.5] : [g.wd - 1.5, g.wd]));
+        }
+      }
+    }
+    const ov = (a, c) => Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0) > 0.05 && Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0) > 0.05;
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], c = boxes[j];
+      if (a.ply && c.ply) continue;
+      if (/post/.test(a.what) && /ply/.test(c.what) && a.what.split(' ')[0] === c.what.split(' ')[0]) continue; // a ply bolts to its own posts
+      if (/ply/.test(a.what) && /post/.test(c.what) && a.what.split(' ')[0] === c.what.split(' ')[0]) continue;
+      assert.ok(!ov(a, c), `${JSON.stringify(extra)}: ${a.what} overlaps ${c.what}`);
+    }
+  }
+});

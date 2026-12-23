@@ -66,7 +66,7 @@ function hangerSolids(x0 = 0, w = 1.5, h = 4.5, d = 2) {
 
 function hanger() {
   const s = hangerSolids();
-  return draw(s, [{ letter: '1', at: [0.07, 1.6, 3.8], text: 'Screws to landing' }, { letter: '2', at: [1.4, 0.82, 2], text: 'Joist goes here' }], { label: 'Joist hanger', maxH: 200, az: 55, width: 300 });
+  return draw(s, [{ letter: '1', at: [0.07, 1.6, 3.8], text: 'Nails to landing' }, { letter: '2', at: [1.4, 0.82, 2], text: 'Joist goes here' }], { label: 'Joist hanger', maxH: 200, az: 55, width: 300 });
 }
 
 function holdDown() {
@@ -116,7 +116,7 @@ function canSolids() { return [rod('z', 0, 0, 3, 0, 7, C.can, 20), rod('z', 0, 0
 function preservative() { return draw(canSolids(), [{ letter: '1', at: [2.5, 1.6, 4], text: 'Brush on cut ends' }], { label: 'Wood preservative', maxH: 150 }); }
 
 /** One picture per hardware key. Keys that share a picture share an id. */
-const PICTURE_OF = { bolt8: 'boltSet8', grk8: 'grk8', railElbow: 'rail', bolt: 'boltSet', nut: 'boltSet', washer: 'boltSet', grk: 'grk', deckScrew: 'deckScrew', deckScrew3: 'deckScrew3', trexScrew: 'trexScrew', sdScrew: 'sdScrew', hanger: 'hanger', holdDown: 'holdDown', bracket: 'bracket', rail: 'rail', railCap: 'rail', railSleeve: 'rail', grip: 'grip', toeRamp: 'toeRamp', copper: 'copper' };
+const PICTURE_OF = { hangerNail: 'hangerNail', bolt8: 'boltSet8', grk8: 'grk8', railElbow: 'rail', bolt: 'boltSet', nut: 'boltSet', washer: 'boltSet', grk: 'grk', deckScrew: 'deckScrew', deckScrew3: 'deckScrew3', trexScrew: 'trexScrew', sdScrew: 'sdScrew', hanger: 'hanger', holdDown: 'holdDown', bracket: 'bracket', rail: 'rail', railCap: 'rail', railSleeve: 'rail', grip: 'grip', toeRamp: 'toeRamp', copper: 'copper' };
 const PICTURES = {
   boltSet: { title: 'Carriage bolt, washer and nut', make: boltSet, what: 'Holds beam boards to posts, and posts to joists. Drill a 1/2 in hole, tap the bolt through, then put the washer and nut on the far side and tighten.' },
   boltSet8: { title: 'Carriage bolt, 8 in long', make: boltSet, what: 'For the beam joints: ply, post and ply are 6-1/2 in thick, too much for the 6 in bolt. Same hole, washer and nut as the 6 in bolts.' },
@@ -125,8 +125,9 @@ const PICTURES = {
   deckScrew: { title: 'Deck screw (#10 x 2-1/2 in)', make: () => screw(2.5, 0.24, 0.1, C.ceramic, false, 'Deck screw'), what: 'Fastens deck boards to joists (and spindles to rails). Head goes flush with the surface.' },
   deckScrew3: { title: 'Deck screw (#10 x 3 in)', make: () => screw(3, 0.24, 0.1, C.ceramic, false, 'Deck screw, 3 in'), what: 'For the untreated 2x6 deck boards laid flat.' },
   trexScrew: { title: 'Trex deck screw', make: () => screw(2.5, 0.22, 0.1, C.black, false, 'Composite deck screw'), what: 'Made for Trex boards: the head does not mushroom the surface.' },
+  hangerNail: { title: 'Joist hanger nail (10d, hot-dip galvanized)', make: () => screw(1.5, 0.15, 0.06, C.zinc, true, 'Hanger nail'), what: 'Fastens the joist hanger: 4 into the landing, 4 driven at an angle through the joist into the landing. Use only the nails the hanger label lists.' },
   sdScrew: { title: 'Connector screw (#9 x 1-1/2 in)', make: () => screw(1.5, 0.24, 0.1, C.zinc, true, 'Connector screw'), what: 'The only screw to use in joist hangers and hold-downs. One in every hole.' },
-  hanger: { title: 'Joist hanger', make: hanger, what: 'A metal cup screwed to the face of a landing. The end of a ramp joist drops into it.' },
+  hanger: { title: 'Joist hanger', make: hanger, what: 'A metal cup nailed to the face of a landing (or to a landing post). The end of a ramp joist drops into it.' },
   holdDown: { title: 'Hold-down (tension tie)', make: holdDown, what: 'Ties each handrail post to the frame so a hard push on the rail cannot pry the post loose. Where it goes on this ramp is not settled yet: see the pro check list.' },
   bracket: { title: 'Handrail bracket', make: bracket, what: 'Screws to the inside face of a post and holds the round rail.' },
   rail: { title: 'Round handrail, splice sleeve and end cap', make: railParts, what: 'The rail people grip. Sleeves join two pieces; caps cover every end.' },
@@ -191,7 +192,7 @@ export function joinHanger() {
     { letter: '2', at: [0.07, 1.4, 3.8], text: 'Joist hanger' },
     { letter: '3', at: [9, 0.75, 4.5], text: 'Ramp joist' },
   ], { width: 520, maxH: 240, az: 50, el: 26, callouts: 'topbottom', label: 'Ramp joist in a hanger' }).svg;
-  return `<figure class="isofig joinfig">${svg}<figcaption>Close-up: screw the hanger to the landing first, its top even with the landing joist tops. Drop the joist in, then put a connector screw in every hole.</figcaption></figure>`;
+  return `<figure class="isofig joinfig">${svg}<figcaption>Close-up: nail the hanger to the landing first (4 nails), its top even with the landing joist tops. Drop the joist in, then drive the 4 joist nails at an angle through the joist into the landing, as the hanger label shows.</figcaption></figure>`;
 }
 
 /** The round rail on a bracket on a post. */
