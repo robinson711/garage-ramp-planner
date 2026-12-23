@@ -64,7 +64,7 @@ export function frameSegment(v, seg, deck, ctx) {
       add({ label: `${seg.id}-S`, name: 'Flat sleeper under joist ends', stock: '2x8GC', len: wd, qty: 1, note: 'Lies flat on the floor' });
       ctx.grk += nJ * 2; // toe joists screwed to the sleeper and to the 2x6 joist ends (with a splice block)
       add({ label: `${seg.id}-SP`, name: 'Splice block where each toe meets its 2x6 joist (inside face), ripped to 5-1/2 in tall', stock: '2x8GC', len: 18, qty: nJ, note: 'Rip to 5-1/2 in tall: top flush with the joist, bottom off the floor' });
-      ctx.grk += nJ * 4;
+      ctx.extraDeckScrews = (ctx.extraDeckScrews || 0) + nJ * 8; // splice block: 4 into the joist, 4 into the toe (3 in of wood)
       ctx.warnings.push({ code: 'toe', msg: `${seg.label}: the tapered toe at the bottom gets thin. Brush preservative on every ripped face, and use screws short enough that none reaches the floor where the toe is under 1-1/2 in. Have a pro look at this detail.` });
     }
     // Support lines every 48 in or less from the top to joistEnd.
@@ -90,8 +90,9 @@ export function frameSegment(v, seg, deck, ctx) {
         // splice, beside the toe while it is still 5-1/2 in tall, or else just above it, beside the 2x6.
         const below = s + 11, above = s - 11;
         const prevS = posts.length ? posts[posts.length - 1].s : 0;
-        const ps = h(below + K.post / 2) - deck.thick >= J && below - prevS <= MAX_SUPPORT ? below : above;
-        posts.push({ s: ps, h: h(ps) + v.handrailHeight, nearSleeper: true });
+        const belowOk = h(below + K.post / 2) - deck.thick >= J;
+        if (!(belowOk && below - prevS <= MAX_SUPPORT)) posts.push({ s: above, h: h(above) + v.handrailHeight, nearSleeper: true });
+        if (belowOk && below - (posts.length ? posts[posts.length - 1].s : 0) <= MAX_SUPPORT + 0.01) posts.push({ s: below, h: h(below) + v.handrailHeight, nearSleeper: true });
       } else posts.push({ s, h: h(s) + v.handrailHeight });
       geoLines.push({ s, deckH: h(s), joistBottom: jb, type: atSleeper ? 'sleeper' : jb - J >= 1.5 ? 'beam' : jb >= 1.5 ? 'block' : 'none', beamTop: jb, beamBottom: jb - J });
     }
@@ -166,7 +167,11 @@ export function frameSegment(v, seg, deck, ctx) {
     if (cutOuter.length) {
       const jp = parts.find((p) => p.label === `${seg.id}-J`);
       jp.qty -= cutOuter.length;
-      add({ label: `${seg.id}-JP`, name: `Outer joist that starts at the landing corner post: its top end hangs on the post face (joist hanger)`, stock: '2x6', len: (joistEnd - seg.overlapTop) * factor, qty: cutOuter.length, note: jp.note });
+      add({ label: `${seg.id}-JP`, name: `Outer joist that starts at the landing corner post: its top end butts the post and sits on a support block`, stock: '2x6', len: (joistEnd - seg.overlapTop) * factor, qty: cutOuter.length, note: jp.note });
+      const jbTop = h(seg.overlapTop) - deck.thick - J;
+      add({ label: `${seg.id}-JK`, name: 'Support block under the top end of that outer joist, tight against the landing post (stand on end, toe-screw to the joist and the post)', stock: '4x4GC', len: Math.max(1.5, jbTop), qty: cutOuter.length });
+      ctx.grk += cutOuter.length * 6; // 2 angled through the joist end into the post, 2 block to joist, 2 block to post
+      ctx.hangers -= cutOuter.length; // this joist has no hanger
     }
     const railPosts = posts.length * (wall ? 1 : 2) + returns.length, allPosts = railPosts + (wall ? posts.filter((pt) => pt.wallH).length : 0);
     ctx.geom.push({ kind: 'run', id: seg.id, label: seg.label, dir: seg.dir, along, runLen, slope, zTop: seg.zTop, zBot: seg.zBot, wd, outer: K.outer, post: K.post, nJ, spacing: wd / (nJ - 1), joistEnd, sFlat: isLast && sFlat < runLen ? sFlat : null, isLast, hangTop: !!seg.hangTop, hangBottom: !!seg.hangBottom, deckThick: deck.thick, J, lines: geoLines, posts: posts.map((pt, i) => ({ ...pt, label: `${seg.id}-P${i + 1}` })), wallLocal: wall ? seg.wallLocal : null, wallName: wall ? wn : null, returns, cutOuter, overlapTop: seg.overlapTop || 0, factor, toeLowH: isLast ? h(runLen) - deck.thick : null });
@@ -428,8 +433,8 @@ function hardwareFrom(ctx, deck) {
   const sp = ctx.spindleScrews || 0;
   const same = deck.screw === 'deckScrew';
   return [
-    { key: deck.screw, qtyUnits: screws + (same ? sp : 0), why: `${screws} screws: 2 where each deck board crosses each joist${same && sp ? `, plus ${sp} for the spindles (2 at each end)` : ''}` },
-    ...(sp && !same ? [{ key: 'deckScrew', qtyUnits: sp, why: `${sp} screws for the spindles: 2 at each end` }] : []),
+    { key: deck.screw, qtyUnits: screws + (same ? sp + (ctx.extraDeckScrews || 0) : 0), why: `${screws} screws: 2 where each deck board crosses each joist${same && sp ? `, plus ${sp} for the spindles (2 at each end)` : ''}${same && ctx.extraDeckScrews ? `, plus ${ctx.extraDeckScrews} for the toe splice blocks` : ''}` },
+    ...((sp || ctx.extraDeckScrews) && !same ? [{ key: 'deckScrew', qtyUnits: sp + (ctx.extraDeckScrews || 0), why: `${sp + (ctx.extraDeckScrews || 0)} deck screws: 2 at each end of each spindle, and 8 per toe splice block` }] : []),
     { key: 'hanger', qtyUnits: ctx.hangers, why: `${ctx.hangers} hangers: each run joist end that meets a landing` },
     { key: 'hangerNail', qtyUnits: ctx.hangers * 8, why: `${ctx.hangers * 8} hanger nails: 4 into the landing and 4 angled through the joist, per hanger (check the label on the hanger)` },
     { key: 'bolt', qtyUnits: ctx.bolts, why: `${ctx.bolts} bolts, 6 in long: 2 through each post and the outer joist beside it (5 in of wood)` },

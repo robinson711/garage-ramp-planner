@@ -79,6 +79,7 @@ export const GENERAL_ASSUMPTIONS = [
 
 export const PRO_CHECK = [
   'A building official or licensed contractor should look at the frame before anyone uses the ramp.',
+  'Bolt edge and end distance: most post bolts are about 1-3/4 in from the end of the joist or block they pass through (2-3/4 in at the top landing house side), and the return posts are the same. That may be too close to the end of the wood for 1/2 in bolts. Have the pro say the minimum distance and whether any post must move (UNVERIFIED: the limit was not looked up).',
   'Handrail post connection: have an engineer or the building official say exactly how each post and its hold-down (Simpson DTT2Z) fasten to the frame. Published deck guides (JLC; Fairfax and Alexandria, VA deck details) say guard-post hardware does not give the needed strength on 2x6 joists, and this ramp uses 2x6 joists. Those guides are for deck guards, not ramp handrails on posts that stand on the floor, so whether they apply here is UNVERIFIED.',
   'The ramp is freestanding: nothing fastens it to the floor or the house. Have the pro confirm it cannot slide, rock or tip when someone leans hard on a handrail, and whether it should be anchored (only after the slab check below).',
   'Ask the county whether a permit is needed (ramp: probably; lift: very likely, plus an electrical permit for new wiring).',
